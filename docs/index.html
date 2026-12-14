@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Livro da Mesa</title>
+<meta name="theme-color" content="#3c1e10">
+<meta name="description" content="Livro da mesa de RPG: fichas, magias, diário, missões, NPCs, lugares e lore.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Pirata+One&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--sky:#1b0a08;--paper:#f3e4c0;--paper2:#e2cb97;--ink:#3a2515;--soft:#6e5136;--red:#8e1d12;--gold:#b8862f;--line:#b49766;--leather:#4a2716;--cream:#fbe7c6}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}html{scroll-padding-top:72px}
+body{background:var(--sky);color:var(--ink);font:17px/1.5 "EB Garamond",Georgia,serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Pirata One","EB Garamond",serif;font-weight:400;color:var(--red);line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.sky{position:fixed;inset:0;z-index:-1;overflow:hidden;background:radial-gradient(120% 75% at 72% -5%,#f6b257 0%,#d0561f 24%,#7a1d10 52%,#2a0b08 78%,#160605 100%)}
+.sky::after{content:"";position:absolute;inset:0;background:radial-gradient(50% 35% at 18% 22%,rgba(255,200,120,.22),transparent 70%),linear-gradient(transparent 50%,rgba(12,3,2,.85))}
+.em{position:absolute;bottom:-10px;width:4px;height:4px;border-radius:50%;background:#ffc874;box-shadow:0 0 8px 2px #ff8a30;opacity:0;animation:rise linear infinite}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}12%{opacity:.9}100%{transform:translate(50px,-95vh);opacity:0}}
+.top{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;padding:calc(12px + env(safe-area-inset-top)) 16px 8px;max-width:1320px;margin:0 auto;color:var(--cream)}
+.top h1{color:var(--cream);font-size:34px;text-shadow:0 2px 14px rgba(0,0,0,.55)}
+.top .camp{font-style:italic;font-size:16px;opacity:.9}
+.sync{margin-left:auto;font-size:14px;opacity:.85}
+#note{max-width:1320px;margin:0 auto 8px;padding:0 16px;color:var(--cream);font-size:15px}
+#note:empty{display:none}
+#note span{display:inline-block;background:rgba(0,0,0,.35);border:1px solid rgba(251,231,198,.3);border-radius:10px;padding:6px 12px}
+</style>
+<div class="sky" aria-hidden="true"><i class="em" style="left:8%;animation-duration:13s"></i><i class="em" style="left:22%;animation-duration:9s;animation-delay:3s"></i><i class="em" style="left:41%;animation-duration:15s;animation-delay:6s"></i><i class="em" style="left:57%;animation-duration:11s;animation-delay:1s"></i><i class="em" style="left:73%;animation-duration:14s;animation-delay:4s"></i><i class="em" style="left:88%;animation-duration:10s;animation-delay:7s"></i></div>
+<header class="top"><h1>Livro da Mesa</h1><span class="camp" id="campName"></span><span class="sync" id="sync">Abrindo o livro…</span></header>
+<div id="note" role="status"></div>
+
+<style>
+.wrap{position:relative;max-width:1320px;margin:0 auto;padding:4px 64px 100px 16px}
+.tabs{position:absolute;right:14px;top:30px;display:flex;flex-direction:column;gap:5px;max-height:calc(100vh - 190px);overflow:auto;scrollbar-width:none;z-index:3}
+.tab{writing-mode:vertical-rl;border:0;color:#fff3dc;padding:12px 8px;min-width:44px;min-height:60px;border-radius:0 9px 9px 0;font-size:14px;box-shadow:2px 3px 6px rgba(0,0,0,.45);transform:translateX(-8px);transition:transform .15s,filter .15s;filter:saturate(.8) brightness(.9)}
+.tab.on,.tab:hover{transform:translateX(0);filter:none}
+.tab.on{font-weight:700}
+.book{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);background:linear-gradient(#5a3019,#3c1e10);padding:14px;border-radius:16px;box-shadow:0 34px 70px rgba(0,0,0,.65),inset 0 0 0 2px #2a140b,0 5px 0 #2a140b}
+.side{position:relative}
+.side::after{content:"";position:absolute;inset:12px;border:3px double var(--line);border-radius:4px;pointer-events:none}
+.pg{position:relative;height:calc(100vh - 195px);min-height:560px;max-height:980px;overflow:auto;padding:36px 38px 44px;scrollbar-width:thin;scrollbar-color:var(--line) transparent;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .3 0 0 0 0 .1 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(130% 100% at 50% 50%,var(--paper) 60%,var(--paper2))}
+.l .pg{border-radius:7px 2px 2px 7px;box-shadow:inset -46px 0 40px -26px rgba(95,58,22,.55),-3px 0 0 #dcc390,-6px 0 0 #c7ab73}
+.r .pg{border-radius:2px 7px 7px 2px;box-shadow:inset 46px 0 40px -26px rgba(95,58,22,.55),3px 0 0 #dcc390,6px 0 0 #c7ab73}
+@media(max-width:899px){
+ .wrap{padding:0 8px 110px}
+ .tabs{position:sticky;top:0;right:auto;flex-direction:row;max-height:none;overflow-x:auto;padding:6px 2px 10px;margin:0 -8px;padding-inline:8px;background:linear-gradient(rgba(27,10,8,.92),rgba(27,10,8,0))}
+ .tab{writing-mode:horizontal-tb;flex:none;transform:translateY(-4px);border-radius:0 0 9px 9px;min-height:44px;padding:10px 14px}
+ .tab.on,.tab:hover{transform:none}
+ .book{grid-template-columns:minmax(0,1fr);padding:8px;gap:8px}
+ .subt{position:static}
+ .pg{height:auto;min-height:0;max-height:none;overflow:visible;padding:30px 22px 34px;border-radius:7px!important;box-shadow:none!important}
+}
+</style>
+<main class="wrap">
+ <nav class="tabs" id="tabs" aria-label="Seções do livro"></nav>
+ <div class="book" id="book">
+  <section class="side l"><div class="pg" id="L"><h2 style="font-size:42px">Abrindo o livro…</h2></div></section>
+  <section class="side r"><div class="pg" id="R"></div></section>
+ </div>
+</main>
+
+<style>
+.kick{font-style:italic;color:var(--soft);margin:0 0 2px;font-size:15px}
+.pg h2{font-size:clamp(34px,4vw,46px);margin-bottom:6px}
+.pg h3{font-size:26px;margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+.pg h3::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+.intro{color:var(--soft);margin:4px 0 14px;font-size:16px}
+.lb{display:inline-block;font-style:italic;color:var(--soft);font-size:15px;line-height:1.3}
+.lb[data-h]{cursor:help}
+.lb[data-h]::after{content:"?";display:inline-grid;place-items:center;width:17px;height:17px;margin-left:5px;border-radius:50%;border:1px solid var(--soft);font:700 11px/1 Georgia,serif;font-style:normal;vertical-align:1px;opacity:.75}
+.f{display:block;width:100%;background:transparent;border:0;border-bottom:1px solid var(--line);padding:5px 2px;font-size:17px;color:var(--ink);border-radius:0}
+.f:focus{outline:none;background:rgba(255,252,240,.55);border-bottom-color:var(--red)}
+.f::placeholder,textarea::placeholder{color:#9b8162;font-style:italic;opacity:1}
+.f.h{font-family:"Pirata One",serif;font-size:clamp(30px,3.6vw,40px);color:var(--red);border-bottom-color:transparent;padding:0;line-height:1.15}
+.f.sub{font-style:italic;font-size:18px}
+.ruled{display:block;width:100%;border:0;resize:none;overflow:hidden;background:repeating-linear-gradient(transparent 0 calc(1.6em - 1px),rgba(140,104,58,.33) calc(1.6em - 1px) 1.6em);background-attachment:local;line-height:1.6em;padding:0 2px;min-height:4.8em;font-size:17px;color:var(--ink)}
+.ruled:focus{outline:none;background-color:rgba(255,252,240,.4)}
+.ruled.long{min-height:16em}
+.fld{margin:10px 0}
+.g3{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:4px 16px}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.box{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,250,232,.38)}
+.btn{min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--red);background:transparent;color:var(--red);font-weight:600}
+.btn:hover{background:rgba(142,29,18,.08)}
+.btn.s{min-height:38px;padding:4px 12px;font-size:15px}
+.btn.solid{background:var(--red);color:#fff1de}
+.btn.ghost{border-color:var(--line);color:var(--soft)}
+.roll{min-width:52px;min-height:36px;padding:2px 8px;border-radius:999px;border:1.5px solid var(--red);background:rgba(255,250,232,.5);color:var(--red);font-weight:700;font-size:17px}
+.roll:hover{background:var(--red);color:#fff1de}
+.ck{appearance:none;width:22px;height:22px;border:1.5px solid var(--soft);border-radius:50%;margin:0;flex:none;display:grid;place-items:center;background:rgba(255,250,232,.5);cursor:pointer}
+.ck:checked{background:radial-gradient(circle,var(--red) 0 45%,transparent 50%);border-color:var(--red)}
+.empty{font-style:italic;color:var(--soft)}
+.foot{font-size:14px;color:var(--soft);font-style:italic;margin-top:14px}
+.ornament{text-align:center;color:var(--line);letter-spacing:6px;margin:18px 0 6px}
+.hide{display:none!important}
+</style>
+
+<style>
+.idx{margin-top:10px}
+.ix{display:flex;align-items:baseline;gap:8px;width:100%;background:none;border:0;padding:9px 4px;text-align:left;border-radius:6px;min-height:44px}
+.ix:hover,.ix.on{background:rgba(142,29,18,.08)}
+.ix.on .it{color:var(--red);font-weight:600}
+.it{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.it em{color:var(--soft)}
+.dots{flex:1;border-bottom:2px dotted var(--line);transform:translateY(-4px)}
+.im{flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-style:italic;color:var(--soft);font-size:15px}
+.fig{float:right;width:min(42%,230px);margin:0 0 10px 16px;text-align:center}
+.fig img{width:100%;border-radius:8px;border:3px solid #fff6e2;box-shadow:0 4px 14px rgba(60,30,10,.35);display:block}
+.fig .ph{display:grid;place-items:center;aspect-ratio:3/4;border:2px dashed var(--line);border-radius:8px;color:var(--soft);font-style:italic;font-size:15px;padding:10px}
+.fig .row{justify-content:center;margin-top:6px}
+.st{font-size:15px;padding:8px 12px;border:1.5px solid var(--line);border-radius:999px;background:rgba(255,250,232,.5);min-height:40px}
+@media(max-width:520px){.fig{float:none;width:70%;margin:0 auto 12px}}
+</style>
+
+<style>
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:8px;margin:0 0 8px}
+.chip{flex:none;display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px 4px 4px;border-radius:999px;border:1.5px solid var(--line);background:rgba(255,250,232,.45)}
+.chip.on{border-color:var(--red);color:var(--red);font-weight:600}
+.chip i{width:34px;height:34px;border-radius:50%;background:#c8ad7a center/cover;flex:none;display:grid;place-items:center;font-style:normal;color:#fff3dc;font-family:"Pirata One"}
+.chip.add{padding:4px 14px;color:var(--soft)}
+.fhead{display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start}
+.fhead .fig{float:none;width:100%;margin:0}
+.fhead .fig .ph{font-size:13px}
+.pbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:14px 0 0;padding:8px 12px}
+.pbar b{font-size:20px;color:var(--red)}
+.atrs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ab{text-align:center;border:1.5px solid var(--line);border-radius:14px 14px 40px 40px;padding:8px 6px 10px;background:rgba(255,250,232,.4)}
+.val{display:inline-block;min-width:52px;text-align:center;font-weight:700;color:var(--red);font-size:18px}
+.ab .val{font-size:30px;display:block;margin:2px auto;line-height:1.2}
+.ab .f{text-align:center;width:64px;margin:0 auto;font-size:16px}
+.ab small{display:block;font-size:12px;color:var(--soft);font-style:italic}
+.sk{display:grid;grid-template-columns:28px 58px minmax(0,1fr);align-items:center;gap:6px;padding:3px 0}
+.sk .lb{font-style:normal;color:var(--ink);font-size:16px}
+.sk .lb i{color:var(--soft);font-size:14px}
+.cols{columns:2 220px;column-gap:24px}
+.cols .sk{break-inside:avoid}
+@media(max-width:420px){.fhead{grid-template-columns:90px minmax(0,1fr)}.atrs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.subt{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 6px;position:sticky;top:-36px;z-index:2;padding:8px 0;background:linear-gradient(var(--paper) 70%,transparent)}
+.subt button{min-height:42px;padding:6px 14px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-size:16px}
+.subt button.on{background:var(--red);color:#fff1de;border-color:var(--red)}
+.stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stats .box{text-align:center;border-radius:14px 14px 30px 30px}
+.big{font-size:28px;text-align:center}
+.stats .val{font-size:28px;display:block;margin-top:4px}.stats .lb{display:block}
+.hprow{display:flex;align-items:center;justify-content:center;gap:10px;margin:6px 0}
+.hprow .f{width:80px;font-size:30px;text-align:center}
+.hprow .f.mx{width:64px;font-size:20px}
+.pm{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--red);background:transparent;color:var(--red);font-size:24px;line-height:1}
+.pips{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pip{width:30px;height:30px;border-radius:50%;border:1.5px solid var(--soft);background:rgba(255,250,232,.5);padding:0}
+.pip.on{background:var(--red);border-color:var(--red)}
+.pip.ok.on{background:#3f6b3a;border-color:#3f6b3a}
+.arr{display:grid;gap:6px;margin:6px 0}
+.ar{display:grid;grid-template-columns:minmax(0,1.4fr) 64px minmax(0,1.6fr) 40px;gap:4px 8px;align-items:center;border-bottom:1px dashed var(--line);padding:4px 0}
+.ar.tru{grid-template-columns:minmax(0,1fr) minmax(0,2fr) 40px}
+.ar.mag{grid-template-columns:minmax(0,1.2fr) 52px 52px minmax(0,2fr) 40px}
+.ar .f{font-size:16px}
+.x{width:40px;height:40px;border:0;background:none;color:var(--soft);font-size:22px;border-radius:50%}
+.x:hover{color:var(--red);background:rgba(142,29,18,.08)}
+.arh{font-size:13px;color:var(--soft);font-style:italic}
+@media(max-width:600px){.arh{display:none!important}}
+.hint{font-size:15px;color:var(--soft);font-style:italic;margin:0}
+</style>
+
+<style>
+.bd{display:inline-flex;align-items:center;padding:1px 9px;border-radius:999px;font-size:13px;line-height:1.6;color:#fff4e0;background:var(--soft);white-space:nowrap;font-style:normal}
+.bd.acao{background:#8e1d12}.bd.bonus{background:#b0681a}.bd.reacao{background:#2e5e6c}.bd.longa{background:#6e5136}.bd.conc{background:#5c3a7c}.bd.rit{background:#3f6b3a}
+.bd.o{background:rgba(255,250,232,.6);color:var(--ink);border:1px solid var(--line)}
+.bds{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0 0}
+.spc{border:1.5px solid var(--line);border-radius:12px;background:rgba(255,250,232,.42);margin:8px 0}
+.spc.on{border-color:var(--red)}
+.sph{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;min-height:44px}
+.sph b{font-family:"Pirata One",serif;font-weight:400;font-size:22px;color:var(--red)}
+.sph small,.en{color:var(--soft);font-style:italic;font-size:14px}
+.spb{padding:0 12px 12px}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(125px,1fr));gap:8px 14px;margin:8px 0 10px}
+.kv span{display:block;font-size:13px;font-style:italic;color:var(--soft)}
+.desc{white-space:pre-line;max-width:70ch}
+.how2{border-left:3px solid var(--red);background:rgba(142,29,18,.06);padding:8px 12px 8px 28px;border-radius:0 8px 8px 0;margin:10px 0}
+.how2 li{margin:3px 0}
+.lvh{font-family:"Pirata One",serif;color:var(--red);font-size:22px;margin:18px 0 0;border-bottom:1px solid var(--line)}
+.fil{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fil button{min-height:38px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-size:15px}
+.fil button.on{background:var(--red);border-color:var(--red);color:#fff1de}
+.gi{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted var(--line);padding:8px 4px;min-height:44px}
+.gi:hover,.gi.on{background:rgba(142,29,18,.08)}
+.gi .gn{flex:1 1 170px}
+.gi.on .gn{color:var(--red);font-weight:600}
+.own .f,.own select{font-size:16px}
+.own .ruled{font-size:16px}
+.cnt{display:grid;gap:0}
+.how ol{margin:6px 0 0;padding-left:22px}.how li{margin:4px 0}
+</style>
+
+<style>
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);min-width:240px;max-width:92vw;text-align:center;background:var(--paper);color:var(--ink);border:2px solid var(--red);border-radius:16px;padding:10px 20px;box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.2s;z-index:10}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#toast b{display:block;font-style:italic;font-weight:400;color:var(--soft)}
+#toast big{display:block;font-family:"Pirata One",serif;font-size:52px;line-height:1;color:var(--red)}
+#toast small{display:block;font-size:15px}
+dialog{border:0;padding:0;background:transparent;max-width:min(560px,94vw);width:100%}
+dialog::backdrop{background:rgba(10,3,2,.6)}
+.card{background:var(--paper);color:var(--ink);border-radius:16px;padding:22px 24px;border:3px double var(--line);max-height:85vh;overflow:auto}
+.card h3{font-size:30px;margin:0 0 8px}
+.card p{margin:8px 0}
+</style>
+
+<div id="toast" role="status" aria-live="polite"><b id="tl"></b><big id="tv"></big><small id="ts"></small></div>
+<dialog id="hd"><div class="card"><h3 id="ht"></h3><div id="hb"></div><p class="row" style="justify-content:flex-end"><button class="btn solid" data-close>Entendi</button></p></div></dialog>
+<input type="file" id="file" accept="image/*" class="hide">
+<input type="file" id="ifile" accept="application/json,.json" class="hide">
+<dialog id="imp"><div class="card"><h3>Importar arquivo</h3><p id="impinfo"></p>
+<p><b>Juntar</b> mantém o que você tem e traz o que é novo ou mais recente no arquivo. É o jeito certo de receber a ficha ou as anotações de um amigo.</p>
+<p class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancelar</button><button class="btn" data-act="imp-sub">Substituir tudo</button><button class="btn solid" data-act="imp-junta">Juntar</button></p></div></dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=[
+ {k:'capa',n:'Capa',c:'#7d2013'},
+ {k:'ficha',n:'Fichas',c:'#a8401b'},
+ {k:'diario',n:'Diário',c:'#a8661f'},
+ {k:'missao',n:'Missões',c:'#86741b'},
+ {k:'npc',n:'Personagens',c:'#3f6b3a'},
+ {k:'lugar',n:'Lugares',c:'#2e5e6c'},
+ {k:'faccao',n:'Facções',c:'#3b4a7c'},
+ {k:'lore',n:'Lore',c:'#5c3a7c'},
+ {k:'ideia',n:'Ideias',c:'#7c3a5c'},
+ {k:'grim',n:'Grimório',c:'#4d3a2a'}];
+const CN=Object.fromEntries(CATS.map(c=>[c.k,c.n]));
+const GEN={
+ diario:{t:'Diário de sessões',i:'Um resumo por sessão. Escreva logo depois de jogar: o que aconteceu, quem vocês conheceram, o que ficou pendente. Revezem quem escreve: cada um lembra de coisas diferentes.',s:'Data da sessão e quem jogou',x:'O que aconteceu?\nQuem encontramos?\nO que ganhamos ou perdemos?\nPistas e perguntas em aberto…',nt:'Sessão'},
+ missao:{t:'Missões',i:'Objetivos do grupo ou de um personagem: um trabalho contratado, um mistério, uma vingança. Marque o status para saber o que ainda está em aberto.',s:'Quem pediu e qual a recompensa',x:'O que precisa ser feito?\nO que já sabemos?\nPróximo passo…',nt:'Nova missão'},
+ npc:{t:'Personagens do mundo',i:'NPC (ou PdM, personagem do Mestre) é qualquer pessoa controlada pelo Mestre: aliados, vilões, comerciantes, patronos. Anote nome, aparência, o que quer e como tratou o grupo.',s:'Quem é, em uma linha',x:'Aparência e jeito de falar\nO que quer\nO que sabe\nComo tratou o grupo…',nt:'Novo personagem'},
+ lugar:{t:'Lugares',i:'Cidades, masmorras, tavernas, reinos. Anote como chegar, quem está lá e o que aconteceu ali.',s:'Região ou tipo de lugar',x:'Como é\nQuem vive ou manda aqui\nO que aconteceu aqui\nO que falta explorar…',nt:'Novo lugar'},
+ faccao:{t:'Facções e organizações',i:'Grupos com objetivos próprios: guildas, cultos, ordens, companhias de mercenários. Quem lidera, o que querem e se são amigos ou inimigos.',s:'Aliados, neutros ou inimigos?',x:'Quem lidera\nO que querem\nMembros que conhecemos\nRelação com o grupo…',nt:'Nova facção'},
+ lore:{t:'Lore e mundo',i:'A história do mundo: deuses, lendas, eventos antigos, segredos descobertos. Tudo que ajuda a entender o cenário.',s:'Tema (deuses, história, magia…)',x:'O que sabemos\nDe onde veio essa informação\nO que ainda é mistério…',nt:'Novo registro'},
+ ideia:{t:'Ideias da mesa',i:'Espaço livre de todos: teorias, planos do grupo, regras da casa, ideias para personagens futuros.',s:'De quem é a ideia',x:'Escreva à vontade…',nt:'Nova ideia'}};
+const STN={ativa:'Em andamento',pausada:'Pausada',concluida:'Concluída',falhou:'Falhou'};
+const ATR=[['for','Força'],['des','Destreza'],['con','Constituição'],['int','Inteligência'],['sab','Sabedoria'],['car','Carisma']];
+const AB={for:'For',des:'Des',con:'Con',int:'Int',sab:'Sab',car:'Car'};
+const SK=[['acrobacia','Acrobacia','des','Equilibrar-se, dar cambalhotas, escapar de uma queda, ficar de pé no gelo.'],['arcanismo','Arcanismo','int','Saber sobre magia, itens mágicos, símbolos arcanos e outros planos.'],['atletismo','Atletismo','for','Escalar, nadar, saltar, agarrar ou empurrar alguém.'],['atuacao','Atuação','car','Entreter com música, dança, teatro ou uma boa história.'],['enganacao','Enganação','car','Mentir de forma convincente, blefar, esconder intenções.'],['furtividade','Furtividade','des','Esconder-se e andar sem ser visto ou ouvido.'],['historia','História','int','Lembrar fatos de reinos, guerras, lendas e pessoas antigas.'],['intimidacao','Intimidação','car','Convencer pelo medo: ameaça, presença, olhar.'],['intuicao','Intuição','sab','Perceber se alguém mente ou o que pretende; ler emoções.'],['investigacao','Investigação','int','Procurar pistas e deduzir: achar a armadilha no baú, entender um mecanismo.'],['animais','Lidar com Animais','sab','Acalmar, montar ou adestrar animais.'],['medicina','Medicina','sab','Estabilizar quem está morrendo, reconhecer doenças e venenos.'],['natureza','Natureza','int','Conhecer plantas, animais, clima e terrenos.'],['percepcao','Percepção','sab','Notar coisas com os sentidos: passos atrás da porta, uma emboscada.'],['persuasao','Persuasão','car','Convencer com argumentos, diplomacia e charme honesto.'],['prestidigitacao','Prestidigitação','des','Truques de mão: bater carteira, esconder um objeto, plantar algo.'],['religiao','Religião','int','Conhecer deuses, ritos, cultos, símbolos sagrados e mortos-vivos.'],['sobrevivencia','Sobrevivência','sab','Rastrear, caçar, achar o caminho, prever o tempo.']];
+
+const H={
+ for:['Força','Músculo. Usada para atacar com armas pesadas (espadas, machados), carregar peso, empurrar, escalar e nadar (Atletismo).'],
+ des:['Destreza','Agilidade e reflexo. Usada para atacar com arcos e armas leves (adaga, rapieira), para a Iniciativa, para a Classe de Armadura com armaduras leves e para Acrobacia, Furtividade e Prestidigitação.'],
+ con:['Constituição','Saúde e resistência. Soma nos Pontos de Vida a cada nível e ajuda a manter a concentração numa magia quando você leva dano.'],
+ int:['Inteligência','Raciocínio e memória. Usada para Arcanismo, História, Investigação, Natureza e Religião. Magos conjuram com ela.'],
+ sab:['Sabedoria','Atenção e intuição. Usada para Percepção, Intuição, Medicina, Sobrevivência e Lidar com Animais. Clérigos, druidas e patrulheiros conjuram com ela.'],
+ car:['Carisma','Presença e força de personalidade. Usada para Enganação, Intimidação, Persuasão e Atuação. Bruxos, bardos, feiticeiros e paladinos conjuram com ela.'],
+ atr:['Atributos','Cada atributo tem um <b>valor</b> (o número pequeno, normalmente de 8 a 20) e um <b>modificador</b> (o número grande no círculo). Nos dados você sempre soma o modificador, nunca o valor.<div class="ex">Modificador = (valor − 10) ÷ 2, arredondado para baixo. Valor 14 → +2. Valor 8 → −1. O livro calcula sozinho.</div>'],
+ prof:['Bônus de proficiência','Um bônus que cresce com o nível do personagem (+2 nos níveis 1 a 4, +3 do 5 ao 8, e assim por diante). Você soma ele em tudo em que é treinado: perícias marcadas, salvaguardas marcadas, ataques com armas que sabe usar e magias. O livro calcula pelo campo Nível.'],
+ insp:['Inspiração heroica','Uma recompensa que o Mestre dá por boa interpretação ou momentos heroicos. Você pode gastá-la para rolar de novo um d20 e ficar com o novo resultado. Marque quando ganhar, desmarque quando usar.'],
+ sv:['Salvaguardas','Rolagens para <b>resistir</b> a algo que acontece com você: veneno (Constituição), uma bola de fogo (Destreza), um feitiço de controle mental (Sabedoria). O Mestre diz qual atributo e a CD; você rola d20 + o valor ao lado. Marque a bolinha das duas salvaguardas em que sua classe é treinada.'],
+ per:['Perícias','Coisas que o personagem sabe fazer bem. Para tentar algo difícil, o Mestre pede um teste: você rola d20 + o número ao lado da perícia e compara com a CD.<div class="ex">Bolinha marcada = treinado: soma atributo + bônus de proficiência. Sem marca = só o atributo.</div>'],
+ pp:['Percepção passiva','É 10 + seu bônus de Percepção. O Mestre usa esse número para saber se você nota algo escondido sem precisar rolar (uma armadilha, alguém espreitando).'],
+ classe:['Classe e nível','A classe é a “profissão” do personagem (Bruxo, Guerreiro, Ladino…) e define o que ele sabe fazer. O nível sobe com a experiência; a cada nível novo você ganha Pontos de Vida e habilidades.'],
+ nivel:['Nível','De 1 a 20. Define o bônus de proficiência e as habilidades de classe. O Mestre avisa quando o grupo sobe de nível.'],
+ especie:['Espécie (raça)','Humano, elfo, anão, tiefling… Nas regras de 2024 se chama Espécie. Dá características como visão no escuro, resistências e deslocamento. Espécies inventadas pela mesa (homebrew) também valem.'],
+ antecedente:['Antecedente','O que o personagem fazia antes de virar aventureiro (soldado, criminoso, acólito…). Nas regras de 2024 ele dá aumentos de atributo, duas perícias, uma ferramenta e um talento de origem.'],
+ alinhamento:['Alinhamento','Um resumo da moral do personagem em dois eixos: Leal, Neutro ou Caótico (respeita regras?) e Bom, Neutro ou Mau (ajuda os outros?). É um guia de interpretação, não uma prisão.'],
+ xp:['Pontos de experiência','XP ganho em combates e missões. Muitas mesas sobem de nível por marco (quando a história avança) e nem usam XP. Pergunte ao Mestre.'],
+ jogador:['Jogador','Quem joga com este personagem.'],
+ ca:['Classe de Armadura (CA)','O quanto é difícil te acertar. Quando um inimigo ataca, ele rola d20 + bônus: se igualar ou passar sua CA, acerta. Vem da armadura, escudo e Destreza.'],
+ ini:['Iniciativa','Define a ordem do combate. No começo da luta todos rolam d20 + este bônus (o modificador de Destreza); quem tirar mais age primeiro.'],
+ desloc:['Deslocamento','Quantos metros você anda no seu turno. 9 m é o normal. Cada quadrado do mapa costuma valer 1,5 m, então 9 m = 6 quadrados.'],
+ pv:['Pontos de Vida (PV)','Sua “vida”. Dano tira PV, cura devolve. O número da direita é o máximo. Em 0 PV você cai inconsciente e começa a fazer testes contra a morte.<div class="ex">Use “Levar dano” e “Curar” abaixo: o livro tira primeiro dos PV temporários e nunca passa do máximo.</div>'],
+ pvtemp:['PV temporários','Uma camada extra de vida que algumas magias e habilidades dão. O dano sai deles primeiro. Não somam entre si (fica o maior) e somem num descanso longo.'],
+ dv:['Dados de vida','O dado da sua classe (o Bruxo usa d8), um por nível. Num descanso curto você pode gastar alguns: rola cada um + Constituição e recupera essa quantidade de PV. Num descanso longo eles voltam.'],
+ morte:['Testes contra a morte','Quando você está com 0 PV, no começo de cada turno rola um d20 sem bônus. 10 ou mais = sucesso; 9 ou menos = falha.<div class="ex">3 sucessos: estabiliza (fica inconsciente, mas vivo). 3 falhas: o personagem morre. 20 natural: volta com 1 PV. 1 natural: conta como 2 falhas. Levar dano nesse estado = 1 falha.</div>Qualquer cura te traz de volta e zera as marcas.'],
+ atk:['Ataques','Para atacar: rola d20 + bônus de ataque contra a CA do alvo. Se acertar, rola o dano. 20 natural no d20 é crítico: rola os dados de dano duas vezes.<div class="ex">Bônus de ataque com arma = modificador (Força, ou Destreza em armas de acuidade e à distância) + proficiência. Com magia = modificador de conjuração + proficiência.</div>'],
+ notas:['Notas de combate','Regras especiais do seu personagem que você quer ter à mão: tabelas, efeitos, combos. Escreva livre.'],
+ conj:['Atributo de conjuração','O atributo que move suas magias. Bruxo, Bardo, Feiticeiro e Paladino usam Carisma; Clérigo, Druida e Patrulheiro usam Sabedoria; Mago usa Inteligência.'],
+ cd:['CD para evitar suas magias','Quando sua magia força um inimigo a fazer uma salvaguarda, ele precisa tirar este número ou mais. Conta: 8 + proficiência + modificador de conjuração.'],
+ am:['Ataque mágico','O bônus para magias que pedem “ataque mágico” (como Rajada Mística). Conta: proficiência + modificador de conjuração.'],
+ esp:['Espaços de magia','A “energia” para conjurar magias de 1º círculo para cima. Cada magia gasta um espaço. Truques não gastam nada.<div class="ex">Bruxo é diferente: tem poucos espaços (Magia de Pacto), todos do círculo mais alto que ele conhece, e eles voltam num descanso curto. As outras classes recuperam no descanso longo.</div>Toque nas bolinhas para marcar os espaços gastos.'],
+ truque:['Truques','Magias de círculo 0: você conjura quantas vezes quiser, sem gastar espaço.'],
+ magia:['Magias','Cada magia aparece com etiquetas: <b>Ação</b>, <b>Ação bônus</b> ou <b>Reação</b> (o que ela gasta do seu turno), <b>Concentração</b>, <b>Ritual</b>, alcance, salvaguarda ou ataque e dano. Toque na magia para ver tudo: tempo, alcance, duração, componentes, o texto completo e um resumo de como usar na mesa.<div class="ex">Use “Adicionar do grimório” para as magias oficiais (SRD 5.2) ou “Magia própria” para habilidades e magias da mesa que não estão no grimório.</div>'],
+ equip:['Equipamento','Tudo que o personagem carrega: armas, armadura, mochila, ferramentas, itens mágicos.'],
+ moedas:['Moedas','PC = peças de cobre, PP = prata, PE = electro, PO = ouro, PL = platina. 10 PC = 1 PP; 10 PP = 1 PO; 10 PO = 1 PL. Quase tudo se compra em PO.'],
+ profs:['Proficiências e idiomas','Armas, armaduras e ferramentas que você sabe usar, e as línguas que fala e lê.'],
+ tes:['Tesouros','Itens valiosos, recompensas, objetos curiosos guardados para depois.'],
+ tracos:['Traços de personalidade','Dois ou três detalhes de como o personagem age e fala. Ajudam você a interpretar.'],
+ ideais:['Ideais','Aquilo em que o personagem acredita e que move suas escolhas.'],
+ vinculos:['Vínculos','Pessoas, lugares ou objetos que importam para o personagem. O Mestre adora usar isso na história.'],
+ fraquezas:['Fraquezas','Um vício, medo ou defeito. Dá drama: jogar com a fraqueza costuma render Inspiração.'],
+ carac:['Características e talentos','Habilidades que vêm da classe, da subclasse, da espécie, do antecedente e dos talentos. Anote o nome e o que faz em uma linha.'],
+ historia:['História do personagem','De onde ele veio e o que o trouxe até aqui. Não precisa ser longa: o que importa é dar ganchos para o Mestre.'],
+ aparencia:['Aparência','Idade, altura, peso e cores. Serve para todos imaginarem o personagem.'],
+ aliados:['Aliados e organizações','Grupos, amigos, patronos e inimigos ligados ao personagem.'],
+ resumo:['Resumo da campanha','Em poucas linhas: onde a história se passa, por que o grupo está junto e qual o objetivo atual.'],
+ mesa:['Quem joga com quem','Uma linha por jogador: nome, personagem e classe. Ajuda quem chegar depois.']
+};
+SK.forEach(([k,n,a,t])=>H['sk_'+k]=[n+' ('+AB[a]+')',t+' Usa o modificador de '+ATR.find(x=>x[0]===a)[1]+'.']);
+
+let D={},meta={},mode='load',canW=true,cur=null,rk='',adv=0,hist=[],imgTarget=null;
+let st={cat:'capa',sel:{},tab:'combate',q:'',gf:{},gs:'',alvo:''};let SP=null,SPI={},openSp=new Set();
+try{Object.assign(st,JSON.parse(localStorage.getItem('livro-st')||'{}'))}catch(e){}
+if(!st.gf||typeof st.gf!=='object')st.gf={};
+if(!CN[st.cat])st.cat='capa';
+const saveSt=()=>{try{localStorage.setItem('livro-st',JSON.stringify(st))}catch(e){}};
+const num=v=>{const n=parseInt(String(v).replace('−','-'),10);return isNaN(n)?0:n};
+const mod=v=>Math.floor(((v===''||v==null)?0:num(v)-10)/2);
+const sg=n=>(n>=0?'+':'')+n;
+const pb=d=>2+Math.floor((Math.max(1,Math.min(20,num(d.nivel)||1))-1)/4);
+const getDoc=id=>id==='_meta'?meta:D[id];
+const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'agora';if(s<3600)return'há '+Math.round(s/60)+' min';if(s<86400)return'há '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return d<30?'há '+d+(d>1?' dias':' dia'):new Date(t).toLocaleDateString('pt-BR')};
+const rid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const rnd=n=>{try{const a=new Uint32Array(1);crypto.getRandomValues(a);return 1+a[0]%n}catch(e){return 1+Math.floor(Math.random()*n)}};
+function sync(t){$('#sync').textContent=t}
+function note(t){$('#note').innerHTML=t?`<span>${esc(t)}</span>`:''}
+
+function byCat(c){return Object.entries(D).filter(([,d])=>d&&d.cat===c).map(([id,d])=>({...d,id}))}
+function sorted(c){const a=byCat(c);
+ if(c==='diario')return a.sort((x,y)=>(x.cri||0)-(y.cri||0));
+ if(c==='missao'){const o={ativa:0,pausada:1,concluida:2,falhou:3};return a.sort((x,y)=>(o[x.st||'ativa']-o[y.st||'ativa'])||(x.t||'').localeCompare(y.t||'','pt'))}
+ if(c==='ficha')return a.sort((x,y)=>(x.cri||0)-(y.cri||0));
+ return a.sort((x,y)=>(x.t||'').localeCompare(y.t||'','pt'))}
+
+/* ---------- armazenamento (só neste aparelho) ---------- */
+const LSK='livro-rpg-v1';let X={},eu='';
+try{eu=localStorage.getItem('livro-eu')||''}catch(e){}
+function setLocal(id,patch){if(id==='_meta')meta={...meta,...patch};else D[id]={...(D[id]||{}),...patch}}
+let cheio=false;
+function saveLocal(){try{localStorage.setItem(LSK,JSON.stringify({D,meta,X}));if(cheio){cheio=false;note('')}sync('Salvo neste aparelho');return true}
+ catch(e){cheio=true;note('A memória do livro neste aparelho encheu. Tire ou troque imagens grandes e exporte um backup.');sync('Não salvou');return false}}
+const T2={};
+function put(id,patch){patch={...patch,em:Date.now()};if(eu)patch.por=eu;setLocal(id,patch);clearTimeout(T2.s);T2.s=setTimeout(saveLocal,150)}
+function del(id){delete D[id];X[id]=Date.now();saveLocal();st.sel[st.cat]=null;saveSt();render()}
+function load(){try{const s=JSON.parse(localStorage.getItem(LSK)||'{}');D=s.D||{};meta=s.meta||{};X=s.X||{}}catch(e){}
+ try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+ mode='local';sync(Object.keys(D).length?'Salvo neste aparelho':'Livro novo');render()}
+
+/* ---------- exportar e importar ---------- */
+const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const slug=t=>String(t||'ficha').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'ficha';
+async function exportar(soId){const pk={app:'livro-da-mesa',v:1,exportado:Date.now(),por:eu||'',D:soId?{[soId]:D[soId]}:D,meta:soId?{}:meta,X:soId?{}:X};
+ const nome=soId?`ficha-${slug(D[soId].t)}.json`:`livro-da-mesa-${hoje()}.json`;
+ const blob=new Blob([JSON.stringify(pk)],{type:'application/json'});
+ try{const f=new File([blob],nome,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nome});return}}catch(e){if(e&&e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Exportado',nome,'Arquivo salvo em Downloads')}
+let pacote=null;
+const okDoc=d=>d&&typeof d==='object'&&!Array.isArray(d)&&CN[d.cat]&&d.cat!=='capa'&&d.cat!=='grim';
+$('#ifile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!j||j.app!=='livro-da-mesa'||typeof j.D!=='object')throw 0;
+  const docs={};for(const[k,v]of Object.entries(j.D||{}))if(/^[\w-]{1,80}$/.test(k)&&okDoc(v))docs[k]=v;
+  pacote={D:docs,meta:j.meta&&typeof j.meta==='object'?j.meta:{},X:j.X&&typeof j.X==='object'?j.X:{}};
+  const n=Object.keys(docs).length,fc=Object.values(docs).filter(d=>d.cat==='ficha').length;
+  {const b=$('[data-act="imp-sub"]');delete b.dataset.ok;b.textContent='Substituir tudo'}
+  $('#impinfo').textContent=`${n} ${n===1?'página':'páginas'} (${fc} ${fc===1?'ficha':'fichas'})${j.por?', de '+String(j.por).slice(0,40):''}, exportado ${ago(j.exportado)}.`;
+  $('#imp').showModal()}catch(e){toast('Arquivo inválido','?','Escolha um arquivo exportado pelo Livro da Mesa')}});
+function importar(modo){const b=$('[data-act="imp-sub"]');delete b.dataset.ok;b.textContent='Substituir tudo';if(!pacote)return;const p=pacote;pacote=null;$('#imp').close();
+ if(modo==='sub'){D={...p.D};meta={...p.meta};X={...p.X}}
+ else{let novos=0,atu=0;for(const[k,t]of Object.entries(p.X))if(typeof t==='number'&&t>(X[k]||0))X[k]=t;
+  for(const[k,d]of Object.entries(p.D)){const l=D[k];if(!l){novos++;D[k]=d}else if((d.em||0)>(l.em||0)){atu++;D[k]=d}}
+  for(const[k,t]of Object.entries(X))if(D[k]&&(D[k].em||0)<=t)delete D[k];
+  if((p.meta.em||0)>(meta.em||0))meta={...p.meta};toast('Importado',novos+atu,`${novos} novas, ${atu} atualizadas`)}
+ saveLocal();render()}
+
+/* ---------- helpers de marcação ---------- */
+const lb=(t,h)=>`<span class="lb"${h?` data-h="${h}" role="button" tabindex="0"`:''}>${t}</span>`;
+const inp=(id,k,d,ph='',cls='f',x='')=>`<input class="${cls}" data-id="${esc(id)}" data-k="${k}" value="${esc(d[k]??'')}" placeholder="${esc(ph)}" ${/aria-label/.test(x)?'':`aria-label="${esc(ph||k)}"`} ${x}>`;
+const ta=(id,k,d,ph='',cls='ruled')=>`<textarea class="${cls}" data-id="${esc(id)}" data-k="${k}" placeholder="${esc(ph)}" aria-label="${esc(ph.split('\n')[0]||k)}" rows="3">${esc(d[k]??'')}</textarea>`;
+const h3=(t,h)=>`<h3>${t}${h?`<span class="lb" data-h="${h}" role="button" tabindex="0" aria-label="O que é ${t}?"></span>`:''}</h3>`;
+const fld=(t,h,id,k,d,ph,x)=>`<div class="fld">${lb(t,h)}${inp(id,k,d,ph,'f',x)}</div>`;
+const fldT=(t,h,id,k,d,ph,cls)=>`<div class="fld">${lb(t,h)}${ta(id,k,d,ph,cls)}</div>`;
+const NUM='inputmode="numeric" data-n';
+const okImg=s=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(s||''));
+
+function imgBox(id){const d=getDoc(id)||{};const fic=d.cat==='ficha';const has=okImg(d.img);
+ const btns=`<div class="row"><button class="btn s ghost" data-act="img" data-v="${esc(id)}">${has?'Trocar imagem':'Pôr imagem'}</button>${has?`<button class="btn s ghost" data-act="noimg" data-v="${esc(id)}">Tirar</button>`:''}</div>`;
+ return has?`<img src="${d.img}" alt="Imagem de ${esc(d.t||'')}">${btns}`:`<div class="ph">${fic?'Retrato':'Sem imagem'}</div>${btns}`}
+function footHtml(id){const d=getDoc(id);if(!d||!d.em)return'';return`Editado ${ago(d.em)}${d.por?' por '+esc(String(d.por).slice(0,40)):''}`}
+function fillNames(){}
+
+/* ---------- capa ---------- */
+function rCapa(){const m=meta;
+ const L=`<p class="kick">Livro da mesa</p>${inp('_meta','nome',m,'Nome da campanha','f h')}
+ ${fldT('Resumo da campanha','resumo','_meta','resumo',m,'Onde a história se passa, por que o grupo está junto, qual o objetivo agora…')}
+ ${fldT('Quem joga com quem','mesa','_meta','mesa',m,'Hugo — Reaper (Bruxo)\nNome — Personagem (Classe)')}
+ ${fld('Próxima sessão','', '_meta','prox',m,'Dia, hora e lugar')}
+ <div class="box how" style="margin-top:18px"><b>Primeira vez aqui?</b><ol><li>Abra <b>Fichas</b> e crie o seu personagem. Toque nos <b>?</b> para entender cada campo.</li><li>Magias: na aba <b>Magias</b> da ficha, adicione do <b>Grimório</b>; cada uma mostra se é ação, ação bônus, reação, concentração e como funciona.</li><li>Depois de cada sessão, alguém escreve no <b>Diário</b>.</li><li>Nomes novos viram páginas em <b>Personagens</b>, <b>Lugares</b> ou <b>Facções</b>.</li></ol></div>`;
+ const R=`<h2>Índice</h2><p class="intro">Tudo o que a mesa já escreveu. Toque para abrir.</p>
+ <div class="cnt" data-live="cnt">${cntHtml()}</div>
+ <h3>Procurar em todo o livro</h3><input class="f" id="gq" placeholder="Nome, lugar, palavra…" value="${esc(st.gq||'')}" aria-label="Procurar em todo o livro">
+ <div data-live="gres">${gresHtml()}</div>
+ <h3>Últimas anotações</h3><div data-live="rec">${recHtml()}</div>
+ <h3>Passar para a mesa</h3><p class="intro">O livro fica guardado só neste aparelho. Para mandar suas anotações a um amigo, exporte e envie o arquivo (WhatsApp, Drive…). Ele abre o livro dele e usa Importar > Juntar.</p>
+ <div class="fld"><span class="lb">Seu nome (aparece em “editado por”)</span><input class="f" id="eu" value="${esc(eu)}" placeholder="Ex.: Hugo" aria-label="Seu nome"></div>
+ <p class="row"><button class="btn solid" data-act="exp">Exportar livro</button><button class="btn" data-act="impf">Importar arquivo</button></p>
+ <p class="hint">Dica: exporte de vez em quando como backup. Para instalar: no Chrome, menu ⋮ > Instalar app.</p>`;
+ return[L,R]}
+function cntHtml(){return CATS.filter(c=>c.k!=='capa').map(c=>{const g=c.k==='grim',n=g?(SP?SP.length:0):byCat(c.k).length;
+ return`<button class="ix" data-act="go" data-v="${c.k}"><span class="it">${g?'Grimório de magias':esc(GEN[c.k]?.t||(c.k==='ficha'?'Fichas de personagem':c.n))}</span><span class="dots"></span><span class="im">${n} ${g?'magias':n===1?'página':'páginas'}</span></button>`}).join('')}
+function gresHtml(){const q=(st.gq||'').trim().toLowerCase();if(q.length<2)return'';
+ const a=Object.entries(D).filter(([,d])=>d&&[d.t,d.sub,d.x,d.historia,d.carac,d.notas].join(' ').toLowerCase().includes(q)).slice(0,20);
+ if(!a.length)return'<p class="empty">Nada encontrado.</p>';
+ return a.map(([id,d])=>`<button class="ix" data-act="open" data-cat="${esc(d.cat)}" data-v="${esc(id)}"><span class="it">${esc(d.t||'Sem título')}</span><span class="dots"></span><span class="im">${esc(CN[d.cat]||'')}</span></button>`).join('')}
+function recHtml(){const a=Object.entries(D).filter(([,d])=>d&&d.em&&CN[d.cat]).sort((x,y)=>y[1].em-x[1].em).slice(0,6);
+ if(!a.length)return'<p class="empty">Nada escrito ainda.</p>';
+ return a.map(([id,d])=>`<button class="ix" data-act="open" data-cat="${esc(d.cat)}" data-v="${esc(id)}"><span class="it">${esc(d.t||'Sem título')}</span><span class="dots"></span><span class="im">${esc(CN[d.cat])} · ${ago(d.em)}${d.por?' · '+esc(String(d.por).slice(0,40)):''}</span></button>`).join('')}
+
+/* ---------- páginas comuns ---------- */
+function idxHtml(c){const q=(st.q||'').toLowerCase();const all=sorted(c);
+ const a=all.filter(d=>!q||[d.t,d.sub,d.x].join(' ').toLowerCase().includes(q));
+ if(!a.length)return`<p class="empty">${q?'Nada encontrado.':'Nenhuma página ainda. Toque em “Nova página”.'}</p>`;
+ return a.map(d=>`<button class="ix${d.id===st.sel[c]?' on':''}" data-act="open" data-v="${esc(d.id)}"><span class="it">${c==='diario'?`<em>${all.indexOf(d)+1}.</em> `:''}${esc(d.t||'Sem título')}</span><span class="dots"></span><span class="im">${c==='missao'?esc(STN[d.st||'ativa']):esc(d.sub||'')}</span></button>`).join('')}
+function rGen(c,sel){const g=GEN[c];
+ const L=`<p class="kick">${esc(CN[c])}</p><h2>${esc(g.t)}</h2><p class="intro">${esc(g.i)}</p>
+ <div class="row"><input class="f" id="q" placeholder="Procurar nesta seção…" value="${esc(st.q||'')}" style="flex:1 1 160px" aria-label="Procurar nesta seção"><button class="btn" data-act="new">+ Nova página</button></div>
+ <div class="idx" data-live="idx">${idxHtml(c)}</div>`;
+ let R;
+ if(!sel)R=`<div style="display:grid;place-items:center;height:100%;text-align:center"><div><h2>${esc(CN[c])}</h2><p class="intro">Escolha uma página no índice ou crie uma nova.</p><button class="btn solid" data-act="new">+ Nova página</button></div></div>`;
+ else{const d=D[sel];
+  R=`<div class="fig" data-live="img" data-id="${esc(sel)}">${imgBox(sel)}</div>
+  ${inp(sel,'t',d,c==='diario'?'Título da sessão':'Título','f h')}
+  ${inp(sel,'sub',d,g.s,'f sub')}
+  ${c==='missao'?`<p class="row">${lb('Status')}<select class="st" data-id="${esc(sel)}" data-k="st" aria-label="Status">${Object.entries(STN).map(([k,n])=>`<option value="${k}"${(d.st||'ativa')===k?' selected':''}>${n}</option>`).join('')}</select></p>`:''}
+  <div style="clear:both"></div>
+  ${ta(sel,'x',d,g.x,'ruled long')}
+  <p class="foot" data-live="foot" data-id="${esc(sel)}">${footHtml(sel)}</p>
+  <p class="row"><button class="btn s ghost" data-act="del" data-v="${esc(sel)}">Apagar página</button></p>`}
+ return[L,R]}
+
+/* ---------- fichas ---------- */
+function chipsHtml(){return sorted('ficha').map(d=>`<button class="chip${d.id===cur?' on':''}" data-act="open" data-v="${esc(d.id)}"><i${okImg(d.img)?` style="background-image:url('${d.img}')"`:''}>${okImg(d.img)?'':esc((d.t||'?')[0])}</i>${esc(d.t||'Sem nome')}</button>`).join('')+`<button class="chip add" data-act="newf">+ Nova ficha</button>`}
+function rFicha(id){
+ if(!id){const L=`<p class="kick">Fichas</p><h2>Fichas de personagem</h2><div class="chips" data-live="chips">${chipsHtml()}</div><p class="intro">A ficha é tudo o que seu personagem é e sabe fazer. Crie uma para cada personagem da mesa. Os números se calculam sozinhos a partir dos atributos e do nível.</p>`;
+  return[L,`<div style="display:grid;place-items:center;height:100%;text-align:center"><div><h2>Nenhuma ficha</h2><p class="intro">Toque em “Nova ficha” para começar.</p><button class="btn solid" data-act="newf">+ Nova ficha</button></div></div>`]}
+ const d=D[id],e=esc(id);
+ const L=`<div class="chips" data-live="chips">${chipsHtml()}</div>
+ <div class="fhead"><div class="fig" data-live="img" data-id="${e}">${imgBox(id)}</div><div>
+  ${inp(id,'t',d,'Nome do personagem','f h')}
+  <div class="g3">${fld('Classe','classe',id,'classe',d,'Bruxo')}${fld('Nível','nivel',id,'nivel',d,'1',NUM)}${fld('Espécie','especie',id,'especie',d,'Humano')}${fld('Antecedente','antecedente',id,'antecedente',d,'Soldado')}${fld('Alinhamento','alinhamento',id,'alinhamento',d,'Neutro')}${fld('Jogador','jogador',id,'jogador',d,'Nome')}${fld('XP','xp',id,'xp',d,'0')}</div>
+ </div></div>
+ <div class="box pbar">${lb('Proficiência','prof')}<b data-c="pb"></b>${lb('Percepção passiva','pp')}<b data-c="pp"></b><label class="row">${lb('Inspiração','insp')}<input type="checkbox" class="ck" data-id="${e}" data-k="insp"${d.insp?' checked':''} aria-label="Inspiração"></label></div>
+ ${h3('Atributos','atr')}
+ <div class="atrs">${ATR.map(([k,n])=>`<div class="ab">${lb(n,k)}<span class="val" data-c="m_${k}"></span>${inp(id,k,d,'10','f',NUM+` aria-label="Valor de ${n}"`)}<small>valor</small></div>`).join('')}</div>
+ ${h3('Salvaguardas','sv')}
+ <div class="cols">${ATR.map(([k,n])=>`<div class="sk"><input type="checkbox" class="ck" data-id="${e}" data-k="sv_${k}"${d['sv_'+k]?' checked':''} aria-label="Treinado em salvaguarda de ${n}"><span class="val" data-c="s_${k}"></span>${lb(n)}</div>`).join('')}</div>
+ ${h3('Perícias','per')}
+ <div class="cols">${SK.map(([k,n,a])=>`<div class="sk"><input type="checkbox" class="ck" data-id="${e}" data-k="p_${k}"${d['p_'+k]?' checked':''} aria-label="Treinado em ${n}"><span class="val" data-c="k_${k}"></span>${lb(`${n} <i>${AB[a]}</i>`,'sk_'+k)}</div>`).join('')}</div>
+ <p class="foot" data-live="foot" data-id="${e}">${footHtml(id)}</p>
+ <p class="row"><button class="btn s" data-act="expf" data-v="${e}">Enviar só esta ficha</button><button class="btn s ghost" data-act="del" data-v="${e}">Apagar ficha</button></p>`;
+ const T=[['combate','Combate'],['magias','Magias'],['inv','Inventário'],['pers','Personagem']];
+ const R=`<div class="subt">${T.map(([k,n])=>`<button class="${st.tab===k?'on':''}" data-act="tab" data-v="${k}">${n}</button>`).join('')}</div>${rTab(id,d)}`;
+ return[L,R]}
+function rTab(id,d){const e=esc(id);
+ if(st.tab==='magias')return`<h2>Magias</h2>
+ <div class="g3"><div class="fld">${lb('Atributo de conjuração','conj')}<select class="st" data-id="${e}" data-k="conj" aria-label="Atributo de conjuração">${ATR.map(([k,n])=>`<option value="${k}"${(d.conj||'car')===k?' selected':''}>${n}</option>`).join('')}</select></div>
+ <div class="fld">${lb('CD das suas magias','cd')}<span class="val" style="font-size:28px" data-c="cd"></span></div>
+ <div class="fld">${lb('Ataque mágico','am')}<span class="val" style="font-size:28px" data-c="am"></span></div></div>
+ <div class="box" style="margin-top:8px">${lb('Espaços de magia','esp')}<div class="row" style="margin-top:4px">${fld('Quantos','',id,'esp_t',d,'0',NUM+' style="width:70px"')}${fld('De qual círculo','',id,'esp_c',d,'1º',' style="width:90px"')}<div><span class="lb">Gastos</span><div class="pips" data-live="pips" data-id="${e}">${pipsHtml(id)}</div></div></div>
+ <p class="row"><button class="btn s ghost" data-act="rest">Descanso: recuperar espaços</button></p></div>
+ <h3>Magias de ${esc(d.t||'personagem')}<span class="lb" data-h="magia" role="button" tabindex="0" aria-label="Como ler as magias"></span></h3>
+ <p class="row"><button class="btn solid s" data-act="go-grim">+ Adicionar do grimório</button><button class="btn s" data-act="addown">+ Magia própria</button></p>
+ <div data-live="fmag" data-id="${e}">${fmagHtml(id)}</div>`;
+ if(st.tab==='inv')return`<h2>Inventário</h2>
+ ${fldT('Equipamento','equip',id,'equip',d,'Armas, armadura, mochila, ferramentas…')}
+ <div class="fld">${lb('Moedas','moedas')}<div class="g3" style="grid-template-columns:repeat(5,minmax(0,1fr))">${['pc','pp','pe','po','pl'].map(k=>`<label>${k.toUpperCase()}${inp(id,'m_'+k,d,'0','f',NUM+` aria-label="${k.toUpperCase()}"`)}</label>`).join('')}</div></div>
+ ${fldT('Proficiências','profs',id,'profs',d,'Armas simples, armaduras leves, kit de herborista…')}
+ ${fldT('Idiomas','profs',id,'idiomas',d,'Comum…')}
+ ${fldT('Tesouros','tes',id,'tes',d,'Gemas, recompensas, itens guardados…')}`;
+ if(st.tab==='pers')return`<h2>Personagem</h2>
+ <div class="fld">${lb('Aparência','aparencia')}<div class="g3">${[['idade','Idade'],['altura','Altura'],['peso','Peso'],['olhos','Olhos'],['pele','Pele'],['cabelo','Cabelo']].map(([k,n])=>`<label class="lb">${n}${inp(id,k,d,'')}</label>`).join('')}</div></div>
+ ${fldT('Traços de personalidade','tracos',id,'tracos',d,'Como ele age e fala…')}
+ ${fldT('Ideais','ideais',id,'ideais',d,'No que ele acredita…')}
+ ${fldT('Vínculos','vinculos',id,'vinculos',d,'Quem ou o que importa para ele…')}
+ ${fldT('Fraquezas','fraquezas',id,'fraquezas',d,'Medos, vícios, defeitos…')}
+ ${fldT('Características e talentos','carac',id,'carac',d,'Visão no escuro, resistências, habilidades de classe…')}
+ ${fldT('Aliados e organizações','aliados',id,'aliados',d,'Patronos, amigos, guildas…')}
+ ${fldT('História','historia',id,'historia',d,'De onde ele veio e o que o trouxe até aqui…','ruled long')}`;
+ return`<h2>Combate</h2>
+ <div class="g3 stats"><div class="box">${lb('CA','ca')}${inp(id,'ca',d,'10','f big',NUM)}</div>
+ <div class="box">${lb('Iniciativa','ini')}<span class="val" data-c="ini"></span></div>
+ <div class="box">${lb('Deslocam.','desloc')}${inp(id,'desloc',d,'9 m','f big')}</div></div>
+ <div class="box" style="margin-top:10px;text-align:center">${lb('Pontos de vida','pv')}
+ <div class="hprow"><button class="pm" data-act="hp" data-v="-1" aria-label="Menos 1 PV">−</button>${inp(id,'pv',d,'0','f',NUM+' aria-label="PV atuais"')}<span class="lb">de</span>${inp(id,'pvmax',d,'0','f mx',NUM+' aria-label="PV máximos"')}<button class="pm" data-act="hp" data-v="1" aria-label="Mais 1 PV">+</button></div>
+ <div class="row" style="justify-content:center"><input class="f" id="dmg" inputmode="numeric" placeholder="valor" style="width:84px;text-align:center" aria-label="Valor de dano ou cura"><button class="btn s" data-act="dano">Levar dano</button><button class="btn s" data-act="cura">Curar</button></div>
+ <div class="g3" style="text-align:left">${fld('PV temporários','pvtemp',id,'pvtemp',d,'0',NUM)}${fld('Dados de vida','dv',id,'dv',d,'1d8')}</div></div>
+ <div class="box" style="margin-top:10px">${lb('Testes contra a morte','morte')}<div data-live="morte" data-id="${e}">${morteHtml(id)}</div></div>
+ ${h3('Ataques','atk')}<p class="hint" data-c="hint"></p>
+ <div class="arr" data-live="atk" data-id="${e}">${arrHtml(id,'atk')}</div><button class="btn s" data-act="add" data-v="atk">+ Ataque</button>
+ ${fldT('Notas de combate','notas',id,'notas',d,'Regras especiais, tabelas, combos…')}`}
+function morteHtml(id){const d=D[id]||{},s=num(d.ms),f=num(d.mf);
+ return`<div class="row" style="margin-top:6px"><span class="lb">Sucessos</span><div class="pips">${[0,1,2].map(i=>`<button class="pip ok${i<s?' on':''}" data-act="ms" data-v="${i}" aria-label="Sucesso ${i+1}"></button>`).join('')}</div><span class="lb">Falhas</span><div class="pips">${[0,1,2].map(i=>`<button class="pip${i<f?' on':''}" data-act="mf" data-v="${i}" aria-label="Falha ${i+1}"></button>`).join('')}</div></div>`}
+function pipsHtml(id){const d=D[id]||{},t=Math.min(12,num(d.esp_t)),u=num(d.esp_u);if(!t)return'<span class="hint">Defina quantos.</span>';return Array.from({length:t},(_,i)=>`<button class="pip${i<u?' on':''}" data-act="esp" data-v="${i}" aria-label="Espaço ${i+1}"></button>`).join('')}
+const ARR={atk:[['n','Nome','Arma ou magia'],['b','Bônus','+0'],['d','Dano e tipo','1d8+2 cortante']],tru:[['n','Truque','Nome'],['x','Efeito','O que faz']],mag:[['n','Magia','Nome'],['c','Círc.','1º'],['tg','Marca','C/R'],['x','Efeito','O que faz']]};
+function arrHtml(id,k){const a=(D[id]||{})[k];const rows=Array.isArray(a)?a:[];
+ if(!rows.length)return`<p class="empty">Nada ainda.</p>`;
+ return`<div class="ar ${k} arh">${ARR[k].map(c=>`<span>${c[1]}</span>`).join('')}<span></span></div>`+rows.map((r,i)=>`<div class="ar ${k}">${ARR[k].map(([f,,ph])=>f==='r'?`<button class="roll" data-act="ra" data-v="${i}" aria-label="Rolar ataque">d20</button>`:f==='rd'?`<button class="roll" data-act="rd" data-v="${i}" aria-label="Rolar dano">dano</button>`:`<input class="f" data-id="${esc(id)}" data-arr="${k}" data-i="${i}" data-f="${f}" value="${esc(r&&r[f]||'')}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`).join('')}<button class="x" data-act="rm" data-arr="${k}" data-v="${i}" aria-label="Remover linha">×</button></div>`).join('')}
+
+function patchComputed(){if(st.cat!=='ficha'||!cur||!D[cur])return;const d=D[cur],p=pb(d);
+ const set=(k,v)=>$$(`[data-c="${k}"]`).forEach(e=>{if(e.textContent!==String(v))e.textContent=v});
+ set('pb',sg(p));ATR.forEach(([k])=>{const m=mod(d[k]);set('m_'+k,sg(m));set('s_'+k,sg(m+(d['sv_'+k]?p:0)))});
+ SK.forEach(([k,,a])=>set('k_'+k,sg(mod(d[a])+(d['p_'+k]?p:0))));
+ set('pp',10+mod(d.sab)+(d.p_percepcao?p:0));set('ini',sg(mod(d.des)));
+ const cm=mod(d[d.conj||'car']);set('cd',8+p+cm);set('am',sg(p+cm));
+ set('hint',`Bônus esperado: arma de Força ${sg(mod(d.for)+p)} · arma de Destreza ou acuidade ${sg(mod(d.des)+p)} · magia ${sg(p+cm)}`)}
+
+/* ---------- magias ---------- */
+const SALV={FOR:'Força',DES:'Destreza',CON:'Constituição',INT:'Inteligência',SAB:'Sabedoria',CAR:'Carisma'};
+const CLS=['Bardo','Bruxo','Clérigo','Druida','Feiticeiro','Mago','Paladino','Patrulheiro'];
+const TEMPOS=['1 Ação','1 Ação Bônus','1 Reação','1 minuto','10 minutos','1 hora','8 horas'];
+const acao=t=>{t=String(t||'');if(/^1 Ação Bônus/i.test(t))return['bonus','Ação bônus'];if(/^1 Reação/i.test(t))return['reacao','Reação'];if(/^1 Ação/i.test(t))return['acao','Ação'];return['longa',t.replace(/ ou Ritual/i,'')||'Tempo ?']};
+const circ=n=>num(n)===0?'Truque':num(n)+'º círculo';
+const nPt=n=>String(n||'').replace(/\s*\([^)]*\)\s*$/,'')||String(n||'');
+const nEn=n=>(String(n||'').match(/\(([^)]*)\)\s*$/)||[])[1]||'';
+const isRit=s=>!!s.ritual||/Ritual/i.test(s.tempo||'');
+const isAtk=s=>!!s.formulaAtaque||/ataque mágico|jogada de ataque m[aá]gic|spell attack/i.test(s.descricao||'');
+function badges(s){const[c,t]=acao(s.tempo);return`<span class="bd ${c}">${esc(t)}</span>`+(s.concentracao?'<span class="bd conc">Concentração</span>':'')+(isRit(s)?'<span class="bd rit">Ritual</span>':'')+(s.alcance?`<span class="bd o">${esc(s.alcance)}</span>`:'')+(s.salvaguarda?`<span class="bd o">Salvaguarda ${esc(s.salvaguarda)}</span>`:'')+(isAtk(s)?'<span class="bd o">Ataque mágico</span>':'')+(s.formulaDano?`<span class="bd o">${esc(s.formulaDano)} ${esc(String(s.tipoDano||'').toLowerCase())}</span>`:'')}
+function norm(e){e=e||{};if(e.s){const b=SPI[e.s];return b?{...b,nota:e.nota||''}:{nome:SP?'Magia não encontrada':'Carregando…',nivel:0,_miss:1}}
+ return{nome:e.n||'Magia sem nome',nivel:e.nivel!=null&&e.nivel!==''?num(e.nivel):(e.c?num(e.c):0),escola:e.esc||'',tempo:e.tempo||(/B/.test(e.tg||'')?'1 Ação Bônus':''),alcance:e.alc||'',componentes:e.comp||'',duracao:e.dur||'',concentracao:!!e.conc||/C/.test(e.tg||''),ritual:!!e.rit,salvaguarda:e.salv||'',formulaDano:e.dano||'',descricao:e.desc||e.x||'',superior:e.sup||'',_own:1,nota:e.nota||''}}
+function ctxOf(fid){const d=D[fid];if(!d||d.cat!=='ficha')return null;const p=pb(d),m=mod(d[d.conj||'car']);return{cd:8+p+m,am:sg(p+m),nome:d.t||'seu personagem'}}
+function howList(s,ctx){const[c]=acao(s.tempo),h=[];
+ h.push(num(s.nivel)===0?'Truque: use quantas vezes quiser; não gasta espaço de magia.':`Gasta um espaço de magia de ${num(s.nivel)}º círculo ou maior.`);
+ if(c==='acao')h.push('Gasta a sua ação do turno (no lugar de atacar com arma). Você ainda pode se mover.');
+ if(c==='bonus')h.push('Gasta a sua ação bônus: a ação continua livre para atacar ou fazer outra coisa. Atenção: no mesmo turno só uma magia pode gastar espaço de magia.');
+ if(c==='reacao'){const g=String(s.tempo).split(/,\s*/).slice(1).join(', ');h.push('Reação: é usada fora do seu turno'+(g?', '+g.replace(/^que você usa /,''):'')+'. Você tem uma reação por rodada.')}
+ if(c==='longa')h.push(`Leva ${String(s.tempo).replace(/ ou Ritual/i,'')} para conjurar: não serve no meio de um combate.`);
+ if(isRit(s))h.push('Ritual: pode ser conjurada levando 10 minutos a mais, sem gastar espaço de magia, se a sua classe permite rituais.');
+ if(s.concentracao)h.push('Concentração: só uma magia de concentração ativa por vez. Se levar dano, faça salvaguarda de Constituição (CD 10 ou metade do dano, o que for maior) para não perder a magia.');
+ if(isAtk(s))h.push(`Ataque mágico: role d20 ${ctx?ctx.am:'+ seu ataque mágico'} contra a CA do alvo.`);
+ if(s.salvaguarda)h.push(`O alvo faz salvaguarda de ${SALV[s.salvaguarda]||s.salvaguarda} contra ${ctx?'CD '+ctx.cd:'a CD das suas magias'}.`);
+ if(s.componentes)h.push(`Componentes ${s.componentes}. V = falar em voz alta; S = gesto com a mão livre; M = material (bolsa de componentes ou foco substitui materiais sem preço).`);
+ return`<ul class="how2">${h.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`}
+function spDetail(s,ctx){const kv=[['Círculo',circ(s.nivel)],['Escola',s.escola],['Tempo de conjuração',s.tempo],['Alcance',s.alcance],['Duração',s.duracao],['Componentes',s.componentes],['Dano',s.formulaDano?(s.formulaDano+' '+String(s.tipoDano||'').toLowerCase()):''],['Classes',(s.classes||[]).join(', ')]].filter(x=>x[1]);
+ return`<div class="kv">${kv.map(([k,v])=>`<div><span>${k}</span>${esc(v)}</div>`).join('')}</div>${howList(s,ctx)}
+ <p class="desc">${esc(s.descricao||'')}</p>${s.superior?`<p class="desc"><b>${num(s.nivel)===0?'Melhora com o nível.':'Em círculos maiores.'}</b> ${esc(s.superior)}</p>`:''}${s.idioma==='en'?'<p class="hint">Texto ainda em inglês no compêndio (magias de 6º a 9º círculo).</p>':''}`}
+function fmagHtml(id){const d=D[id]||{};const items=[...(Array.isArray(d.mag)?d.mag:[]).map((e,i)=>({e,a:'mag',i})),...(Array.isArray(d.tru)?d.tru:[]).map((e,i)=>({e:{...e,nivel:0},a:'tru',i}))];
+ if(!items.length)return'<p class="empty">Nenhuma magia ainda. Use “Adicionar do grimório”.</p>';
+ items.forEach(x=>x.s=norm(x.e));items.sort((x,y)=>num(x.s.nivel)-num(y.s.nivel)||nPt(x.s.nome).localeCompare(nPt(y.s.nome),'pt'));
+ const ctx=ctxOf(id);let lv=-1,out='';
+ for(const x of items){const s=x.s,k=x.a+':'+x.i,op=openSp.has(id+'|'+k);
+  if(num(s.nivel)!==lv){lv=num(s.nivel);out+=`<div class="lvh">${lv===0?'Truques':lv+'º círculo'}</div>`}
+  out+=`<div class="spc${op?' on':''}"><button class="sph" data-act="spx" data-v="${k}" aria-expanded="${op}"><b>${esc(nPt(s.nome))}</b> <small>${esc(nEn(s.nome))}${s._own?' · própria':''}</small><div class="bds">${badges(s)}</div></button>`;
+  if(op){out+=`<div class="spb">${s._own?ownEd(id,x.a,x.i,x.e)+howList(s,ctx):spDetail(s,ctx)}
+   <div class="fld"><span class="lb">Sua anotação</span><input class="f" data-id="${esc(id)}" data-arr="${x.a}" data-i="${x.i}" data-f="nota" value="${esc(x.e.nota||'')}" placeholder="Ex.: uso no inimigo mais forte; combina com…" aria-label="Sua anotação"></div>
+   <p class="row"><button class="btn s ghost" data-act="rm" data-arr="${x.a}" data-v="${x.i}">Remover da ficha</button></p></div>`}
+  out+='</div>'}
+ return out}
+function ownEd(id,a,i,e){const at=(f,ph,x='')=>`<input class="f" data-id="${esc(id)}" data-arr="${a}" data-i="${i}" data-f="${f}" value="${esc(e[f]??'')}" placeholder="${esc(ph)}" aria-label="${esc(ph)}" ${x}>`;
+ const sel=(f,opts,v)=>`<select class="st" data-id="${esc(id)}" data-arr="${a}" data-i="${i}" data-f="${f}" aria-label="${f}">${opts.map(([k,n])=>`<option value="${esc(k)}"${String(v??'')===String(k)?' selected':''}>${esc(n)}</option>`).join('')}</select>`;
+ const ck=(f,n)=>`<label class="row"><input type="checkbox" class="ck" data-id="${esc(id)}" data-arr="${a}" data-i="${i}" data-f="${f}"${e[f]?' checked':''}> ${n}</label>`;
+ const lvl=e.nivel!=null&&e.nivel!==''?e.nivel:(e.c?num(e.c):0);
+ return`<div class="own"><div class="g3">
+ <div class="fld"><span class="lb">Nome</span>${at('n','Nome')}</div>
+ <div class="fld"><span class="lb">Círculo</span>${sel('nivel',[[0,'Truque'],...[1,2,3,4,5,6,7,8,9].map(n=>[n,n+'º'])],lvl)}</div>
+ <div class="fld"><span class="lb">Tempo de conjuração</span>${sel('tempo',[['','—'],...TEMPOS.map(t=>[t,t])],e.tempo||(/B/.test(e.tg||'')?'1 Ação Bônus':''))}</div>
+ <div class="fld"><span class="lb">Alcance</span>${at('alc','18 m')}</div>
+ <div class="fld"><span class="lb">Duração</span>${at('dur','1 minuto')}</div>
+ <div class="fld"><span class="lb">Componentes</span>${at('comp','V, S')}</div>
+ <div class="fld"><span class="lb">Salvaguarda do alvo</span>${sel('salv',[['','Nenhuma'],...Object.entries(SALV)],e.salv)}</div>
+ <div class="fld"><span class="lb">Dano</span>${at('dano','1d8 necrótico')}</div></div>
+ <div class="row">${ck('conc','Concentração')}${ck('rit','Ritual')}</div>
+ <div class="fld"><span class="lb">O que faz</span><textarea class="ruled" data-id="${esc(id)}" data-arr="${a}" data-i="${i}" data-f="desc" rows="3" placeholder="Descreva o efeito completo" aria-label="O que faz">${esc(e.desc??e.x??'')}</textarea></div>
+ <div class="fld"><span class="lb">Em círculos maiores</span>${at('sup','Opcional')}</div></div>`}
+
+/* ---------- grimório ---------- */
+function gfilt(){const f=st.gf,q=(f.q||'').toLowerCase();if(!SP)return[];
+ return SP.filter(s=>(!q||s.nome.toLowerCase().includes(q))&&(!f.cl||(s.classes||[]).includes(f.cl))&&(f.lv===undefined||f.lv===''||num(s.nivel)===num(f.lv))&&(!f.ac||acao(s.tempo)[0]===f.ac)&&(!f.cc||s.concentracao)&&(!f.rt||isRit(s)))
+ .sort((a,b)=>a.nivel-b.nivel||nPt(a.nome).localeCompare(nPt(b.nome),'pt'))}
+function glistHtml(){if(!SP)return'<p class="empty">Carregando grimório…</p>';const a=gfilt();if(!a.length)return'<p class="empty">Nenhuma magia com esses filtros.</p>';
+ let lv=-1,o=`<p class="hint">${a.length} ${a.length===1?'magia':'magias'}</p>`;
+ for(const s of a){if(s.nivel!==lv){lv=s.nivel;o+=`<div class="lvh">${lv===0?'Truques':lv+'º círculo'}</div>`}const[c,t]=acao(s.tempo);
+  o+=`<button class="gi${s.id===st.gs?' on':''}" data-act="gsel" data-v="${esc(s.id)}"><span class="gn">${esc(nPt(s.nome))} <span class="en">${esc(nEn(s.nome))}</span></span><span class="bd ${c}">${esc(t)}</span>${s.concentracao?'<span class="bd conc">C</span>':''}${isRit(s)?'<span class="bd rit">R</span>':''}</button>`}
+ return o}
+function rGrim(){const f=st.gf,fb=(k,v,n)=>`<button class="${String(f[k]??'')===String(v)?'on':''}" data-act="gf" data-f="${k}" data-v="${v}">${n}</button>`;
+ const L=`<p class="kick">Compêndio SRD 5.2</p><h2>Grimório</h2><p class="intro">Todas as magias oficiais do SRD, com o que gastam do turno, alcance, duração e o texto completo. Toque numa magia para ver e adicionar à ficha.</p>
+ <input class="f" id="sq" placeholder="Procurar magia (português ou inglês)…" value="${esc(f.q||'')}" aria-label="Procurar magia">
+ <div class="row" style="margin-top:8px"><select class="st" id="scl" aria-label="Classe"><option value="">Todas as classes</option>${CLS.map(c=>`<option${f.cl===c?' selected':''}>${c}</option>`).join('')}</select></div>
+ <div class="fil">${fb('lv','','Todos')}${fb('lv',0,'Truques')}${[1,2,3,4,5,6,7,8,9].map(n=>fb('lv',n,n+'º')).join('')}</div>
+ <div class="fil">${fb('ac','','Qualquer tempo')}${fb('ac','acao','Ação')}${fb('ac','bonus','Ação bônus')}${fb('ac','reacao','Reação')}${fb('ac','longa','Mais demorada')}</div>
+ <div class="fil"><button class="${f.cc?'on':''}" data-act="gf" data-f="cc" data-v="1">Só concentração</button><button class="${f.rt?'on':''}" data-act="gf" data-f="rt" data-v="1">Só ritual</button></div>
+ <div data-live="glist">${glistHtml()}</div>
+ <p class="hint" style="margin-top:16px">Magias do System Reference Document 5.2 © Wizards of the Coast, licença CC-BY-4.0. Tradução do Arcana.</p>`;
+ return[L,grimR()]}
+function grimR(){const s=SPI[st.gs];if(!s)return`<div style="display:grid;place-items:center;height:100%;text-align:center"><div><h2>Grimório</h2><p class="intro">${SP?'Escolha uma magia na lista.':'Carregando grimório…'}</p></div></div>`;
+ const fs=sorted('ficha');const alvo=fs.find(x=>x.id===st.alvo)?st.alvo:(fs[0]&&fs[0].id)||'';
+ return`<p class="kick">${circ(s.nivel)} · ${esc(s.escola||'')}</p><h2>${esc(nPt(s.nome))}</h2><p class="en">${esc(nEn(s.nome))}</p><div class="bds">${badges(s)}</div>
+ ${fs.length&&canW?`<div class="box row" style="margin:12px 0"><span class="lb">Adicionar à ficha de</span><select class="st" id="alvo" aria-label="Ficha">${fs.map(x=>`<option value="${esc(x.id)}"${x.id===alvo?' selected':''}>${esc(x.t||'Sem nome')}</option>`).join('')}</select><button class="btn solid s" data-act="addsp" data-v="${esc(s.id)}">Adicionar</button></div>`:''}
+ ${spDetail(s,ctxOf(alvo))}`}
+
+/* ---------- render ---------- */
+const LIVE={glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
+function liveUpd(only){const a=document.activeElement;$$('[data-live]').forEach(el=>{const k=el.dataset.live;if(only&&k!==only)return;if(a&&a!==document.body&&el.contains(a)&&a.matches('input,textarea,select'))return;const h=LIVE[k](el);if(el._h!==h){el.innerHTML=h;el._h=h}});if(!canW)roMode();fillNames()}
+function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
+function pick(){const c=st.cat;let sel=st.sel[c]||null;if(sel&&!D[sel])sel=null;if(c==='ficha'&&!sel){const f=sorted('ficha')[0];sel=f?f.id:null}return sel}
+function key(){const s=pick();return st.cat+'|'+(s||'')+'|'+st.tab+'|'+mode}
+function render(){const c=st.cat;const sel=pick();
+ cur=sel;rk=key();
+ const [L,R]=c==='capa'?rCapa():c==='ficha'?rFicha(sel):c==='grim'?rGrim():rGen(c,sel);
+ const l=$('#L'),r=$('#R');l.innerHTML=L;r.innerHTML=R;l.scrollTop=0;r.scrollTop=0;
+ $('#tabs').innerHTML=CATS.map(x=>`<button class="tab${x.k===c?' on':''}" style="background:${x.c}" data-act="go" data-v="${x.k}"${x.k===c?' aria-current="page"':''}>${x.n}</button>`).join('');
+ $$('#book textarea').forEach(fit);$$('[data-live]').forEach(el=>el._h=el.innerHTML);
+ const cn=meta.nome||'';$('#campName').textContent=cn;
+ patchComputed()}
+function refresh(){if(key()!==rk){const a=document.activeElement;if(!(a&&$('#book').contains(a)&&a.matches('input,textarea,select')))return render()}
+ const a=document.activeElement;
+ $$('#book [data-k]').forEach(el=>{if(el===a)return;const d=getDoc(el.dataset.id);if(!d)return;const v=d[el.dataset.k];
+  if(el.type==='checkbox')el.checked=!!v;else{const s=String(v??(el.tagName==='SELECT'?el.value:''));if(el.value!==s){el.value=s;if(el.tagName==='TEXTAREA')fit(el)}}});
+ $('#campName').textContent=meta.nome||'';patchComputed();liveUpd()}
+function roMode(){$$('#book input:not(#q):not(#gq):not(#dmg),#book textarea,#book select').forEach(x=>x.disabled=true);$$('#book [data-act="new"],#book [data-act="newf"],#book [data-act="del"],#book [data-act="add"],#book .x').forEach(x=>x.classList.add('hide'))}
+
+/* ---------- eventos ---------- */
+const T={};const deb=(k,f,ms=650)=>{clearTimeout(T[k]);T[k]=setTimeout(f,ms)};
+document.addEventListener('input',ev=>{const t=ev.target;
+ if(t.id==='q'){st.q=t.value;saveSt();liveUpd('idx');return}
+ if(t.id==='gq'){st.gq=t.value;liveUpd('gres');return}
+ if(t.id==='eu'){eu=t.value.trim().slice(0,40);try{localStorage.setItem('livro-eu',eu)}catch(e){}return}
+ if(t.id==='sq'){st.gf.q=t.value;saveSt();liveUpd('glist');return}
+ if(t.tagName==='TEXTAREA')fit(t);
+ if(t.dataset.k&&t.type!=='checkbox'&&t.tagName!=='SELECT'){const id=t.dataset.id,k=t.dataset.k,v='n' in t.dataset?(t.value.trim()===''?'':num(t.value)):t.value;
+  setLocal(id,{[k]:v});patchComputed();if(id==='_meta'&&k==='nome')$('#campName').textContent=v;deb(id+k,()=>put(id,{[k]:v}))}
+ else if(t.dataset.arr){const id=t.dataset.id,k=t.dataset.arr,i=+t.dataset.i;const a=JSON.parse(JSON.stringify((D[id]||{})[k]||[]));const v=t.type==='checkbox'?t.checked:t.dataset.f==='nivel'?num(t.value):t.value;a[i]={...(a[i]||{}),[t.dataset.f]:v};setLocal(id,{[k]:a});deb(id+k,()=>put(id,{[k]:(D[id]||{})[k]}))}});
+document.addEventListener('focusout',()=>setTimeout(()=>{if(st.cat==='ficha'&&st.tab==='magias')liveUpd('fmag')},0));
+document.addEventListener('change',ev=>{const t=ev.target;
+ if(t.id==='scl'){st.gf.cl=t.value;saveSt();liveUpd('glist');return}
+ if(t.id==='alvo'){st.alvo=t.value;saveSt();const R=$('#R'),y=R.scrollTop;R.innerHTML=grimR();R.scrollTop=y;return}
+ if(!t.dataset.k)return;
+ if(t.type==='checkbox'){put(t.dataset.id,{[t.dataset.k]:t.checked});patchComputed()}
+ else if(t.tagName==='SELECT'){put(t.dataset.id,{[t.dataset.k]:t.value});patchComputed();liveUpd()}});
+document.addEventListener('keydown',ev=>{const h=ev.target.closest&&ev.target.closest('[data-h]');if(h&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();help(h.dataset.h)}});
+document.addEventListener('click',ev=>{const t=ev.target;
+ if(t.closest('[data-close]')){t.closest('dialog').close();return}
+ if(t.tagName==='DIALOG'){t.close();return}
+ const h=t.closest('[data-h]');if(h){ev.preventDefault();help(h.dataset.h);return}
+ const a=t.closest('[data-act]');if(a)act(a.dataset.act,a.dataset.v,a)});
+function help(k){const h=H[k];if(!h)return;$('#ht').textContent=h[0];$('#hb').innerHTML='<p>'+h[1]+'</p>';$('#hd').showModal()}
+function go(c){st.cat=c;st.q='';saveSt();render();window.scrollTo({top:0})}
+function toR(){if(innerWidth<900)$('#R').scrollIntoView({behavior:'smooth',block:'start'})}
+function act(a,v,el){const id=cur;
+ if(a==='go')return go(v);
+ if(a==='open'){const c=el.dataset.cat||st.cat;st.sel[c]=v;if(c!==st.cat){st.cat=c;st.q=''}saveSt();render();if(c!=='ficha')toR();return}
+ if(a==='tab'){st.tab=v;saveSt();const R=$('#R');R.innerHTML=rFicha(cur)[1];R.querySelectorAll('textarea').forEach(fit);R.querySelectorAll('[data-live]').forEach(e=>e._h=e.innerHTML);rk=key();if(!canW)roMode();patchComputed();return}
+ if(a==='gf'){const f=v===''?'':v;if(el.dataset.f==='cc'||el.dataset.f==='rt')st.gf[el.dataset.f]=!st.gf[el.dataset.f];else st.gf[el.dataset.f]=f;saveSt();const L=$('#L'),y=L.scrollTop;L.innerHTML=rGrim()[0];L.querySelectorAll('[data-live]').forEach(e=>e._h=e.innerHTML);L.scrollTop=y;return}
+ if(a==='gsel'){st.gs=v;saveSt();const R=$('#R');R.innerHTML=grimR();R.scrollTop=0;liveUpd('glist');toR();return}
+ if(a==='spx'){const k=cur+'|'+v;openSp.has(k)?openSp.delete(k):openSp.add(k);document.activeElement.blur();liveUpd('fmag');return}
+ if(a==='go-grim'){st.alvo=cur;st.cat='grim';saveSt();render();window.scrollTo({top:0});return}
+ if(a==='exp')return exportar();
+ if(a==='expf')return D[v]&&exportar(v);
+ if(a==='impf'){$('#ifile').click();return}
+ if(a==='imp-junta')return importar('junta');
+ if(a==='imp-sub'){if(el.dataset.ok)return importar('sub');el.dataset.ok=1;el.textContent='Apaga o que você tem. Confirmar?';return}
+ if(a==='addsp'){const fid=($('#alvo')||{}).value;const f=D[fid];if(!f)return;const arr=Array.isArray(f.mag)?f.mag:[];if(arr.some(x=>x&&x.s===v))return toast('Já está na ficha',nPt(SPI[v].nome),f.t||'');put(fid,{mag:[...arr,{s:v}]});toast('Adicionada',nPt(SPI[v].nome),'na ficha de '+(f.t||'sem nome'));return}
+ if(a==='new'){const nid=rid(),c=st.cat,n=byCat(c).length+1;const t=c==='diario'?`Sessão ${n}`:'';const doc={cat:c,t,cri:Date.now()};if(c==='missao')doc.st='ativa';D[nid]=doc;put(nid,doc);st.sel[c]=nid;saveSt();render();toR();const ti=$('#R [data-k="t"]');ti&&ti.focus();return}
+ if(a==='newf'){const nid=rid();const doc={cat:'ficha',t:'',nivel:1,for:10,des:10,con:10,int:10,sab:10,car:10,conj:'car',cri:Date.now()};D[nid]=doc;put(nid,doc);st.sel.ficha=nid;saveSt();render();const ti=$('#L [data-k="t"]');ti&&ti.focus();return}
+ if(a==='del'){if(el.dataset.ok){del(v)}else{el.dataset.ok=1;el.textContent='Toque de novo para apagar de vez';el.classList.remove('ghost');setTimeout(()=>{if(el.isConnected){delete el.dataset.ok;el.textContent=st.cat==='ficha'?'Apagar ficha':'Apagar página';el.classList.add('ghost')}},4000)}return}
+ if(a==='img'){imgTarget=v;$('#file').value='';$('#file').click();return}
+ if(a==='noimg'){put(v,{img:''});liveUpd('img');liveUpd('chips');return}
+ if(!id||!D[id])return;const d=D[id];
+ if(a==='addown'){const arr=[...(Array.isArray(d.mag)?d.mag:[]),{n:'',nivel:0,tempo:'1 Ação',desc:''}];put(id,{mag:arr});openSp.add(id+'|mag:'+(arr.length-1));document.activeElement.blur();liveUpd('fmag');const ins=$$('[data-arr="mag"][data-f="n"]');ins.length&&ins[ins.length-1].focus();return}
+ if(a==='add'){const arr=[...(d[v]||[]),{}];put(id,{[v]:arr});document.activeElement.blur();liveUpd(v);const ins=$$(`[data-arr="${v}"][data-f="n"]`);ins.length&&ins[ins.length-1].focus();return}
+ if(a==='rm'){const k=el.dataset.arr,arr=[...(d[k]||[])];arr.splice(+v,1);put(id,{[k]:arr});document.activeElement.blur();liveUpd(k);return}
+ if(a==='hp'){put(id,{pv:Math.max(0,num(d.pv)+num(v))});refresh();return}
+ if(a==='dano'||a==='cura'){let x=Math.abs(num($('#dmg').value));if(!x)return;let pv=num(d.pv),tp=num(d.pvtemp);
+  if(a==='dano'){const u=Math.min(tp,x);tp-=u;x-=u;pv=Math.max(0,pv-x);put(id,{pv,pvtemp:tp||''});if(!pv)toast('0 PV','Caiu!','Comece os testes contra a morte no seu turno.')}
+  else{const mx=num(d.pvmax)||Infinity;pv=Math.min(mx,pv+x);put(id,{pv,ms:0,mf:0})}
+  $('#dmg').value='';refresh();return}
+ if(a==='ms'||a==='mf'){const cnt=num(d[a]);put(id,{[a]:cnt===+v+1?+v:+v+1});liveUpd('morte');return}
+ if(a==='esp'){const u=num(d.esp_u);put(id,{esp_u:u===+v+1?+v:+v+1});liveUpd('pips');return}
+ if(a==='rest'){put(id,{esp_u:0});liveUpd('pips');return}
+}
+$('#file').addEventListener('change',async ev=>{const f=ev.target.files[0],id=imgTarget;ev.target.value='';if(!f||!id)return;
+ try{const u=await shrink(f);if(!okImg(u))throw 0;put(id,{img:u});liveUpd('img');liveUpd('chips')}catch(e){note('Não consegui usar essa imagem. Tente uma foto JPG ou PNG.')}});
+async function shrink(f){const bm=await createImageBitmap(f);const s=Math.min(1,560/Math.max(bm.width,bm.height));const cv=document.createElement('canvas');cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext('2d').drawImage(bm,0,0,cv.width,cv.height);return cv.toDataURL('image/jpeg',.8)}
+
+/* ---------- dados ---------- */
+let tt;
+function toast(l,v,s){$('#tl').textContent=l;$('#tv').textContent=v;$('#ts').textContent=s||'';const t=$('#toast');t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4500)}
+
+render();
+fetch('magias.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{SP=a;a.forEach(x=>SPI[x.id]=x);const f=document.activeElement;if(st.cat==='grim'&&!(f&&f.matches&&f.matches('input,textarea,select')))render();else liveUpd()}).catch(()=>note('Não consegui carregar o grimório. Confira a internet e abra o livro de novo.'));
+load();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body></html>

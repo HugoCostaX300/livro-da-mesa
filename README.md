@@ -1,0 +1,24 @@
+# Livro da Mesa
+
+**Abrir:** https://hugocostax300.github.io/livro-da-mesa/
+
+Livro de apoio para mesas presenciais de D&D 5e, para celular e tablet (PWA, Android primeiro): fichas de personagem com cálculos automáticos, grimório com as magias do SRD 5.2, diário de sessões, missões, NPCs, lugares, facções, lore e ideias da mesa.
+
+Os dados ficam só no aparelho (localStorage). Para passar anotações a outra pessoa: Capa > Exportar livro (ou "Enviar só esta ficha" na ficha) e, no outro aparelho, Importar arquivo > Juntar.
+
+## Estrutura
+
+- `docs/index.html` — o app inteiro (HTML, CSS e JS)
+- `docs/magias.json` — grimório (gerado de `src/data/srd/magias.json` do Arcana)
+- `docs/manifest.webmanifest`, `docs/sw.js`, ícones — PWA (instalável e funciona sem internet)
+
+## Publicar
+
+No GitHub: Settings > Pages > Deploy from a branch > `main`, pasta `/docs`.
+No Chrome do Android: menu ⋮ > Instalar app.
+
+Depois de mudar o app, troque a versão do cache em `docs/sw.js` (por exemplo `livro-v1` para `livro-v2`) para os celulares que já instalaram baixarem a atualização.
+
+## Licença do conteúdo de magias
+
+Magias do System Reference Document 5.2 © Wizards of the Coast, licença CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Tradução do projeto Arcana.
