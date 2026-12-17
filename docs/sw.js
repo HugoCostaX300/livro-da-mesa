@@ -1,6 +1,6 @@
 // Service worker: guarda o livro, o grimório e as fontes para funcionar sem internet.
 // Ao mudar o app, troque a versão (livro-v1 para livro-v2) para os celulares baixarem a atualização.
-const CACHE = 'livro-v1';
+const CACHE = 'livro-v2';
 const ARQUIVOS = ['./', './index.html', './magias.json', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {

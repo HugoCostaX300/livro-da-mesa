@@ -194,6 +194,10 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .gi{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;width:100%;text-align:left;background:none;border:0;border-bottom:1px dotted var(--line);padding:8px 4px;min-height:44px}
 .gi:hover,.gi.on{background:rgba(142,29,18,.08)}
 .gi .gn{flex:1 1 170px}
+.gw.on{background:rgba(255,250,232,.5);border:1.5px solid var(--red);border-radius:12px;margin:6px 0}
+.gw.on .gi{border-bottom:0}
+.gdet{padding:0 12px 10px}
+.car{color:var(--soft);font-size:15px;margin-left:2px}
 .gi.on .gn{color:var(--red);font-weight:600}
 .own .f,.own select{font-size:16px}
 .own .ruled{font-size:16px}
@@ -304,7 +308,8 @@ const H={
 SK.forEach(([k,n,a,t])=>H['sk_'+k]=[n+' ('+AB[a]+')',t+' Usa o modificador de '+ATR.find(x=>x[0]===a)[1]+'.']);
 
 let D={},meta={},mode='load',canW=true,cur=null,rk='',adv=0,hist=[],imgTarget=null;
-let st={cat:'capa',sel:{},tab:'combate',q:'',gf:{},gs:'',alvo:''};let SP=null,SPI={},openSp=new Set();
+let st={cat:'capa',sel:{},tab:'combate',q:'',gf:{},gs:'',alvo:''};let SP=null,SPI={},openSp=new Set();let oc=new Set();try{oc=new Set(JSON.parse(localStorage.getItem('livro-abas-ocultas')||'[]'))}catch(e){}
+const vis=k=>k==='capa'||!oc.has(k);
 try{Object.assign(st,JSON.parse(localStorage.getItem('livro-st')||'{}'))}catch(e){}
 if(!st.gf||typeof st.gf!=='object')st.gf={};
 if(!CN[st.cat])st.cat='capa';
@@ -396,12 +401,14 @@ function rCapa(){const m=meta;
  <h3>Procurar em todo o livro</h3><input class="f" id="gq" placeholder="Nome, lugar, palavra…" value="${esc(st.gq||'')}" aria-label="Procurar em todo o livro">
  <div data-live="gres">${gresHtml()}</div>
  <h3>Últimas anotações</h3><div data-live="rec">${recHtml()}</div>
+ <h3>Abas do livro</h3><p class="intro">Escolha quais abas aparecem. A Capa fica sempre. Esconder não apaga nada.</p>
+ <div class="g3">${CATS.filter(x=>x.k!=='capa').map(x=>`<label class="row" style="min-height:44px"><input type="checkbox" class="ck" data-aba="${x.k}"${vis(x.k)?' checked':''}> ${x.n}</label>`).join('')}</div>
  <h3>Passar para a mesa</h3><p class="intro">O livro fica guardado só neste aparelho. Para mandar suas anotações a um amigo, exporte e envie o arquivo (WhatsApp, Drive…). Ele abre o livro dele e usa Importar > Juntar.</p>
  <div class="fld"><span class="lb">Seu nome (aparece em “editado por”)</span><input class="f" id="eu" value="${esc(eu)}" placeholder="Ex.: Hugo" aria-label="Seu nome"></div>
  <p class="row"><button class="btn solid" data-act="exp">Exportar livro</button><button class="btn" data-act="impf">Importar arquivo</button></p>
  <p class="hint">Dica: exporte de vez em quando como backup. Para instalar: no Chrome, menu ⋮ > Instalar app.</p>`;
  return[L,R]}
-function cntHtml(){return CATS.filter(c=>c.k!=='capa').map(c=>{const g=c.k==='grim',n=g?(SP?SP.length:0):byCat(c.k).length;
+function cntHtml(){return CATS.filter(c=>c.k!=='capa'&&vis(c.k)).map(c=>{const g=c.k==='grim',n=g?(SP?SP.length:0):byCat(c.k).length;
  return`<button class="ix" data-act="go" data-v="${c.k}"><span class="it">${g?'Grimório de magias':esc(GEN[c.k]?.t||(c.k==='ficha'?'Fichas de personagem':c.n))}</span><span class="dots"></span><span class="im">${n} ${g?'magias':n===1?'página':'páginas'}</span></button>`}).join('')}
 function gresHtml(){const q=(st.gq||'').trim().toLowerCase();if(q.length<2)return'';
  const a=Object.entries(D).filter(([,d])=>d&&[d.t,d.sub,d.x,d.historia,d.carac,d.notas].join(' ').toLowerCase().includes(q)).slice(0,20);
@@ -574,23 +581,24 @@ function gfilt(){const f=st.gf,q=(f.q||'').toLowerCase();if(!SP)return[];
 function glistHtml(){if(!SP)return'<p class="empty">Carregando grimório…</p>';const a=gfilt();if(!a.length)return'<p class="empty">Nenhuma magia com esses filtros.</p>';
  let lv=-1,o=`<p class="hint">${a.length} ${a.length===1?'magia':'magias'}</p>`;
  for(const s of a){if(s.nivel!==lv){lv=s.nivel;o+=`<div class="lvh">${lv===0?'Truques':lv+'º círculo'}</div>`}const[c,t]=acao(s.tempo);
-  o+=`<button class="gi${s.id===st.gs?' on':''}" data-act="gsel" data-v="${esc(s.id)}"><span class="gn">${esc(nPt(s.nome))} <span class="en">${esc(nEn(s.nome))}</span></span><span class="bd ${c}">${esc(t)}</span>${s.concentracao?'<span class="bd conc">C</span>':''}${isRit(s)?'<span class="bd rit">R</span>':''}</button>`}
+  const op=s.id===st.gs;
+  o+=`<div class="gw${op?' on':''}"><button class="gi${op?' on':''}" data-act="gsel" data-v="${esc(s.id)}" aria-expanded="${op}"><span class="gn">${esc(nPt(s.nome))} <span class="en">${esc(nEn(s.nome))}</span></span><span class="bd ${c}">${esc(t)}</span>${s.concentracao?'<span class="bd conc">C</span>':''}${isRit(s)?'<span class="bd rit">R</span>':''}<span class="car" aria-hidden="true">${op?'▴':'▾'}</span></button>${op?`<div class="gdet">${grimDet(s)}</div>`:''}</div>`}
  return o}
 function rGrim(){const f=st.gf,fb=(k,v,n)=>`<button class="${String(f[k]??'')===String(v)?'on':''}" data-act="gf" data-f="${k}" data-v="${v}">${n}</button>`;
- const L=`<p class="kick">Compêndio SRD 5.2</p><h2>Grimório</h2><p class="intro">Todas as magias oficiais do SRD, com o que gastam do turno, alcance, duração e o texto completo. Toque numa magia para ver e adicionar à ficha.</p>
+ const L=`<p class="kick">Compêndio SRD 5.2</p><h2>Grimório</h2><p class="intro">Todas as magias oficiais do SRD, com o que gastam do turno, alcance, duração e o texto completo. Toque numa magia para abrir os detalhes ali mesmo; toque de novo para fechar.</p>
  <input class="f" id="sq" placeholder="Procurar magia (português ou inglês)…" value="${esc(f.q||'')}" aria-label="Procurar magia">
  <div class="row" style="margin-top:8px"><select class="st" id="scl" aria-label="Classe"><option value="">Todas as classes</option>${CLS.map(c=>`<option${f.cl===c?' selected':''}>${c}</option>`).join('')}</select></div>
  <div class="fil">${fb('lv','','Todos')}${fb('lv',0,'Truques')}${[1,2,3,4,5,6,7,8,9].map(n=>fb('lv',n,n+'º')).join('')}</div>
  <div class="fil">${fb('ac','','Qualquer tempo')}${fb('ac','acao','Ação')}${fb('ac','bonus','Ação bônus')}${fb('ac','reacao','Reação')}${fb('ac','longa','Mais demorada')}</div>
  <div class="fil"><button class="${f.cc?'on':''}" data-act="gf" data-f="cc" data-v="1">Só concentração</button><button class="${f.rt?'on':''}" data-act="gf" data-f="rt" data-v="1">Só ritual</button></div>
- <div data-live="glist">${glistHtml()}</div>
  <p class="hint" style="margin-top:16px">Magias do System Reference Document 5.2 © Wizards of the Coast, licença CC-BY-4.0. Tradução do Arcana.</p>`;
- return[L,grimR()]}
-function grimR(){const s=SPI[st.gs];if(!s)return`<div style="display:grid;place-items:center;height:100%;text-align:center"><div><h2>Grimório</h2><p class="intro">${SP?'Escolha uma magia na lista.':'Carregando grimório…'}</p></div></div>`;
- const fs=sorted('ficha');const alvo=fs.find(x=>x.id===st.alvo)?st.alvo:(fs[0]&&fs[0].id)||'';
- return`<p class="kick">${circ(s.nivel)} · ${esc(s.escola||'')}</p><h2>${esc(nPt(s.nome))}</h2><p class="en">${esc(nEn(s.nome))}</p><div class="bds">${badges(s)}</div>
- ${fs.length&&canW?`<div class="box row" style="margin:12px 0"><span class="lb">Adicionar à ficha de</span><select class="st" id="alvo" aria-label="Ficha">${fs.map(x=>`<option value="${esc(x.id)}"${x.id===alvo?' selected':''}>${esc(x.t||'Sem nome')}</option>`).join('')}</select><button class="btn solid s" data-act="addsp" data-v="${esc(s.id)}">Adicionar</button></div>`:''}
- ${spDetail(s,ctxOf(alvo))}`}
+ const R=`<h2>Magias</h2><div data-live="glist">${glistHtml()}</div>`;
+ return[L,R]}
+function grimDet(s){const fs=sorted('ficha');const alvo=fs.find(x=>x.id===st.alvo)?st.alvo:(fs[0]&&fs[0].id)||'';
+ return`<p class="kick">${circ(s.nivel)}${s.escola?' · '+esc(s.escola):''}</p><div class="bds">${badges(s)}</div>
+ ${fs.length?`<div class="box row" style="margin:10px 0"><span class="lb">Adicionar à ficha de</span><select class="st" id="alvo" aria-label="Ficha">${fs.map(x=>`<option value="${esc(x.id)}"${x.id===alvo?' selected':''}>${esc(x.t||'Sem nome')}</option>`).join('')}</select><button class="btn solid s" data-act="addsp" data-v="${esc(s.id)}">Adicionar</button></div>`:''}
+ ${spDetail(s,ctxOf(alvo))}
+ <p class="row" style="justify-content:flex-end"><button class="btn s ghost" data-act="gsel" data-v="${esc(s.id)}">Fechar ▴</button></p>`}
 
 /* ---------- render ---------- */
 const LIVE={glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
@@ -598,14 +606,15 @@ function liveUpd(only){const a=document.activeElement;$$('[data-live]').forEach(
 function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function pick(){const c=st.cat;let sel=st.sel[c]||null;if(sel&&!D[sel])sel=null;if(c==='ficha'&&!sel){const f=sorted('ficha')[0];sel=f?f.id:null}return sel}
 function key(){const s=pick();return st.cat+'|'+(s||'')+'|'+st.tab+'|'+mode}
-function render(){const c=st.cat;const sel=pick();
+function render(){if(!vis(st.cat))st.cat='capa';const c=st.cat;const sel=pick();
  cur=sel;rk=key();
  const [L,R]=c==='capa'?rCapa():c==='ficha'?rFicha(sel):c==='grim'?rGrim():rGen(c,sel);
  const l=$('#L'),r=$('#R');l.innerHTML=L;r.innerHTML=R;l.scrollTop=0;r.scrollTop=0;
- $('#tabs').innerHTML=CATS.map(x=>`<button class="tab${x.k===c?' on':''}" style="background:${x.c}" data-act="go" data-v="${x.k}"${x.k===c?' aria-current="page"':''}>${x.n}</button>`).join('');
  $$('#book textarea').forEach(fit);$$('[data-live]').forEach(el=>el._h=el.innerHTML);
- const cn=meta.nome||'';$('#campName').textContent=cn;
+ $('#campName').textContent=meta.nome||'';
+ drawTabs();
  patchComputed()}
+function drawTabs(){const c=st.cat;$('#tabs').innerHTML=CATS.filter(x=>vis(x.k)).map(x=>`<button class="tab${x.k===c?' on':''}" style="background:${x.c}" data-act="go" data-v="${x.k}"${x.k===c?' aria-current="page"':''}>${x.n}</button>`).join('')}
 function refresh(){if(key()!==rk){const a=document.activeElement;if(!(a&&$('#book').contains(a)&&a.matches('input,textarea,select')))return render()}
  const a=document.activeElement;
  $$('#book [data-k]').forEach(el=>{if(el===a)return;const d=getDoc(el.dataset.id);if(!d)return;const v=d[el.dataset.k];
@@ -626,8 +635,9 @@ document.addEventListener('input',ev=>{const t=ev.target;
  else if(t.dataset.arr){const id=t.dataset.id,k=t.dataset.arr,i=+t.dataset.i;const a=JSON.parse(JSON.stringify((D[id]||{})[k]||[]));const v=t.type==='checkbox'?t.checked:t.dataset.f==='nivel'?num(t.value):t.value;a[i]={...(a[i]||{}),[t.dataset.f]:v};setLocal(id,{[k]:a});deb(id+k,()=>put(id,{[k]:(D[id]||{})[k]}))}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(st.cat==='ficha'&&st.tab==='magias')liveUpd('fmag')},0));
 document.addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.aba){t.checked?oc.delete(t.dataset.aba):oc.add(t.dataset.aba);try{localStorage.setItem('livro-abas-ocultas',JSON.stringify([...oc]))}catch(e){}drawTabs();liveUpd('cnt');return}
  if(t.id==='scl'){st.gf.cl=t.value;saveSt();liveUpd('glist');return}
- if(t.id==='alvo'){st.alvo=t.value;saveSt();const R=$('#R'),y=R.scrollTop;R.innerHTML=grimR();R.scrollTop=y;return}
+ if(t.id==='alvo'){st.alvo=t.value;saveSt();t.blur();liveUpd('glist');return}
  if(!t.dataset.k)return;
  if(t.type==='checkbox'){put(t.dataset.id,{[t.dataset.k]:t.checked});patchComputed()}
  else if(t.tagName==='SELECT'){put(t.dataset.id,{[t.dataset.k]:t.value});patchComputed();liveUpd()}});
@@ -644,8 +654,8 @@ function act(a,v,el){const id=cur;
  if(a==='go')return go(v);
  if(a==='open'){const c=el.dataset.cat||st.cat;st.sel[c]=v;if(c!==st.cat){st.cat=c;st.q=''}saveSt();render();if(c!=='ficha')toR();return}
  if(a==='tab'){st.tab=v;saveSt();const R=$('#R');R.innerHTML=rFicha(cur)[1];R.querySelectorAll('textarea').forEach(fit);R.querySelectorAll('[data-live]').forEach(e=>e._h=e.innerHTML);rk=key();if(!canW)roMode();patchComputed();return}
- if(a==='gf'){const f=v===''?'':v;if(el.dataset.f==='cc'||el.dataset.f==='rt')st.gf[el.dataset.f]=!st.gf[el.dataset.f];else st.gf[el.dataset.f]=f;saveSt();const L=$('#L'),y=L.scrollTop;L.innerHTML=rGrim()[0];L.querySelectorAll('[data-live]').forEach(e=>e._h=e.innerHTML);L.scrollTop=y;return}
- if(a==='gsel'){st.gs=v;saveSt();const R=$('#R');R.innerHTML=grimR();R.scrollTop=0;liveUpd('glist');toR();return}
+ if(a==='gf'){const f=v===''?'':v;if(el.dataset.f==='cc'||el.dataset.f==='rt')st.gf[el.dataset.f]=!st.gf[el.dataset.f];else st.gf[el.dataset.f]=f;saveSt();const L=$('#L'),y=L.scrollTop;L.innerHTML=rGrim()[0];L.scrollTop=y;liveUpd('glist');return}
+ if(a==='gsel'){st.gs=st.gs===v?'':v;saveSt();document.activeElement.blur();liveUpd('glist');const b=$(`.gi[data-v="${CSS.escape(v)}"]`);b&&b.scrollIntoView({block:'nearest'});return}
  if(a==='spx'){const k=cur+'|'+v;openSp.has(k)?openSp.delete(k):openSp.add(k);document.activeElement.blur();liveUpd('fmag');return}
  if(a==='go-grim'){st.alvo=cur;st.cat='grim';saveSt();render();window.scrollTo({top:0});return}
  if(a==='exp')return exportar();
