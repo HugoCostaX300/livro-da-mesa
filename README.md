@@ -9,7 +9,7 @@ Os dados ficam só no aparelho (localStorage). Para passar anotações a outra p
 ## Estrutura
 
 - `docs/index.html` — o app inteiro (HTML, CSS e JS)
-- `docs/magias.json` — grimório (gerado de `src/data/srd/magias.json` do Arcana)
+- `docs/magias.json`, `docs/classes.json`, `docs/itens.json` — grimório, classes (habilidades até o nível 5) e itens (armas, armaduras, equipamento, mágicos comuns e incomuns), gerados do SRD do Arcana; textos que estavam em inglês traduzidos
 - `docs/manifest.webmanifest`, `docs/sw.js`, ícones — PWA (instalável e funciona sem internet)
 
 ## Publicar
