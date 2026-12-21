@@ -377,19 +377,23 @@ function load(){try{const s=JSON.parse(localStorage.getItem(LSK)||'{}');D=s.D||{
 // Configuração pública do app web do Firebase (fica no site do Arcana em /__/firebase/init.json).
 // As permissões de verdade estão nas regras do Firestore do Arcana (livroFichas: dono e Mestre).
 const FBCFG={apiKey:'AIzaSyBYLBJ-YefEClkP3uq5uAhXDyOGawr9xy8',authDomain:'arcana-mesa.firebaseapp.com',projectId:'arcana-mesa',appId:'1:950170235963:web:5309540ac75f2d8984581e',messagingSenderId:'950170235963'};
-const ON={fb:null,auth:null,db:null,user:null,room:'',info:null,dm:false,unsub:null,carregando:false,erro:''};
+const ON={fb:null,auth:null,db:null,user:null,room:'',info:null,dm:false,unsub:null,carregando:false,erro:'',convite:'',mesas:null};
 let pend={};
 try{ON.room=localStorage.getItem('livro-mesa')||''}catch(e){}
+try{const q=new URLSearchParams(location.search).get('mesa');if(q){ON.convite=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);history.replaceState(null,'',location.pathname);st.cat='ficha'}}catch(e){}
+const ALF='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const novoCod=(n=8)=>{const a=new Uint32Array(n);crypto.getRandomValues(a);return Array.from(a,x=>ALF[x%ALF.length]).join('')};
+const linkConvite=c=>location.origin+location.pathname+'?mesa='+c;
 async function fbInit(){if(ON.fb)return ON.fb;ON.carregando=true;liveUpd('mesa');
  try{const fb=await import('./fb.js');const app=fb.initializeApp(FBCFG);ON.auth=fb.getAuth(app);
   try{ON.db=fb.initializeFirestore(app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})})}catch(e){ON.db=fb.initializeFirestore(app,{})}
   ON.fb=fb;try{localStorage.setItem('livro-online','1')}catch(e){}
-  fb.onAuthStateChanged(ON.auth,u=>{ON.user=u;ON.carregando=false;if(u&&ON.room)entrarMesa(ON.room,true);else if(!u)sairMesa(true);liveUpd('mesa');liveUpd('chips')});
+  fb.onAuthStateChanged(ON.auth,u=>{ON.user=u;ON.carregando=false;if(u){const cv=ON.convite,c=cv||ON.room;ON.convite='';if(c)entrarMesa(c,!cv);minhasMesas()}else sairMesa(true);liveUpd('mesa');liveUpd('chips')});
   return fb}catch(e){ON.carregando=false;ON.erro='Sem internet para conectar à mesa.';liveUpd('mesa');return null}}
 async function login(){const fb=await fbInit();if(!fb)return;try{await fb.signInWithPopup(ON.auth,new fb.GoogleAuthProvider())}
  catch(e){const c=e&&e.code||'';ON.erro=c==='auth/unauthorized-domain'?'O Firebase do Arcana ainda não libera este endereço. O dono do Arcana precisa adicionar hugocostax300.github.io em Authentication > Settings > Authorized domains.':c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'':'Não consegui entrar com o Google ('+c+').';liveUpd('mesa')}}
 async function logout(){if(!ON.fb)return;await sairMesa();await ON.fb.signOut(ON.auth)}
-function errMesa(e){const c=e&&e.code||'';ON.erro=c==='permission-denied'?'A mesa ainda não aceita fichas do Livro: o Mestre precisa publicar as regras novas do Arcana (PR #8).':'Problema na conexão com a mesa ('+(c||'erro')+').';liveUpd('mesa')}
+function errMesa(e){const c=e&&e.code||'';ON.erro=c==='permission-denied'?'Sem permissão nessa mesa. Confira o código ou peça um convite novo ao Mestre.':'Problema na conexão com a mesa ('+(c||'erro')+').';liveUpd('mesa')}
 async function entrarMesa(code,silencioso){const fb=ON.fb;if(!fb||!ON.user)return;code=String(code||'');const lk=code.match(/mesa\/([A-Za-z0-9]+)/);if(lk)code=lk[1];code=code.toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code)return;
  try{const r=await fb.getDoc(fb.doc(ON.db,'rooms',code));if(!r.exists()){if(!silencioso){ON.erro='Não achei a mesa '+code+'. Confira o código no Arcana.';liveUpd('mesa')}return}
   const info=r.data(),uid=ON.user.uid,dm=(info.dmUids||[]).includes(uid);
@@ -401,8 +405,21 @@ async function entrarMesa(code,silencioso){const fb=ON.fb;if(!fb||!ON.user)retur
     const data=migr({...ch.doc.data(),_room:code}),loc=D[id];if(loc&&loc._room&&pend[id])for(const k of pend[id])data[k]=loc[k];D[id]=data}
    sync('Mesa '+code+' · '+(qs.metadata.fromCache?'sem internet (salva quando voltar)':'online'));refresh()},errMesa);
   sync('Mesa '+code+' · online');liveUpd('mesa');liveUpd('chips')}catch(e){errMesa(e)}}
+async function minhasMesas(){const fb=ON.fb;if(!fb||!ON.user)return;try{const qs=await fb.getDocs(fb.query(fb.collectionGroup(ON.db,'members'),fb.where('uid','==',ON.user.uid)));
+ ON.mesas=qs.docs.map(d=>({id:d.data().roomId||d.ref.parent.parent.id,nome:d.data().roomName||'',role:d.data().role}));}catch(e){ON.mesas=[]}liveUpd('mesa')}
+async function criarMesa(){const fb=ON.fb,u=ON.user;if(!fb||!u)return;const nome=(($('#mnome')||{}).value||'').trim()||'Mesa de '+(u.displayName||'RPG').split(' ')[0];
+ try{let c=novoCod();while((await fb.getDoc(fb.doc(ON.db,'rooms',c))).exists())c=novoCod();
+  const sc='sc'+Date.now().toString(36);
+  await fb.setDoc(fb.doc(ON.db,'rooms',c),{name:nome,ownerUid:u.uid,dmUids:[u.uid],activeSceneId:sc,createdAt:fb.serverTimestamp(),origem:'livro'});
+  await fb.setDoc(fb.doc(ON.db,'rooms',c,'members',u.uid),{uid:u.uid,roomId:c,name:u.displayName||eu||'Mestre',role:'dm',roomName:nome,joinedAt:fb.serverTimestamp(),lastSeen:Date.now()});
+  // Cena inicial: a mesa também abre no Arcana (arcana-mesa.web.app).
+  await fb.setDoc(fb.doc(ON.db,'rooms',c,'dmScenes',sc),{nome:'Cena 1',themeId:'dungeon',cols:20,rows:14,fog:{},mapOpacity:85,iluminacao:'claro',mapImageVersion:0,ordem:Date.now()});
+  await entrarMesa(c);toast('Mesa criada',c,'Agora convide os jogadores')}catch(e){errMesa(e)}}
+async function convidar(){const c=ON.room;if(!c)return;const l=linkConvite(c),txt=`Entra na mesa “${(ON.info&&ON.info.name)||c}” no Livro da Mesa: ${l}`;
+ try{if(navigator.share){await navigator.share({title:'Livro da Mesa',text:txt,url:l});return}}catch(e){if(e&&e.name==='AbortError')return}
+ try{await navigator.clipboard.writeText(l);toast('Link copiado',c,'Cole no grupo da mesa')}catch(e){toast('Código da mesa',c,l)}}
 async function sairMesa(semApagar){if(ON.unsub){ON.unsub();ON.unsub=null}for(const[k,d]of Object.entries(D))if(d&&d._room)delete D[k];ON.room='';ON.info=null;ON.dm=false;
- if(!semApagar)try{localStorage.removeItem('livro-mesa')}catch(e){}sync('Salvo neste aparelho');render()}
+ if(!semApagar)try{localStorage.removeItem('livro-mesa')}catch(e){}sync('Salvo neste aparelho');render();if(!semApagar)minhasMesas()}
 const OQ={};
 function onPut(id,patch){const q=OQ[id]||(OQ[id]={p:{},run:0});Object.assign(q.p,patch);onFlush(id)}
 async function onFlush(id){const q=OQ[id],fb=ON.fb;if(q.run||!fb)return;q.run=1;
@@ -417,12 +434,18 @@ async function novaOnline(){const fb=ON.fb;if(!fb||!ON.room)return;const id=rid(
  const doc={cat:'ficha',t:'',nivel:1,for:10,des:10,con:10,int:10,sab:10,car:10,conj:'car',cri:Date.now(),em:Date.now(),inv:[],hab:[],ownerUid:ON.user.uid,ownerNome:ON.user.displayName||eu||''};
  D[id]={...doc,_room:ON.room};st.sel.ficha=id;saveSt();render();try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroFichas',id),doc)}catch(e){errMesa(e)}}
 function mesaHtml(){const u=ON.user,e=ON.erro?`<p class="hint" style="color:var(--red)">${esc(ON.erro)}</p>`:'';
- const sum=ON.room?`<span class="dot on"></span>Mesa ${esc(ON.room)}${ON.info&&ON.info.name?' · '+esc(ON.info.name):''} · ${ON.dm?'Mestre':'Jogador'}`:`<span class="dot"></span>Mesa online: ${u?'fora de mesa':'desligada'}`;
+ const sum=ON.room?`<span class="dot on"></span>${esc((ON.info&&ON.info.name)||'Mesa')} · ${ON.dm?'você é o Mestre':'você é Jogador'}`:`<span class="dot"></span>Mesa online${u?'':': desligada'}`;
  let body;
  if(ON.carregando)body='<p class="hint">Conectando…</p>';
- else if(!u)body=`<p class="hint">Com a mesa online, suas fichas ficam no servidor do Arcana: o Mestre vê o que você muda na hora, e o que ele muda aparece para você. Fichas fora da mesa continuam só neste aparelho.</p><p class="row"><button class="btn solid s" data-act="login">Entrar com Google</button></p>`;
- else if(!ON.room)body=`<p class="hint">Conectado como ${esc(u.displayName||u.email||'')}. Digite o código da mesa (o Mestre vê no Arcana, arcana-mesa.web.app; mesa nova também se cria lá).</p><p class="row"><input class="f" id="mcode" placeholder="Código ou link da mesa" autocapitalize="characters" style="width:190px" aria-label="Código da mesa"><button class="btn solid s" data-act="mentrar">Entrar na mesa</button><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`;
- else body=`<p class="hint">${ON.dm?'Você é Mestre: vê e edita as fichas de todos desta mesa.':'Você vê e edita as suas fichas; o Mestre vê e edita todas.'} Fichas com o selo “mesa” sincronizam sozinhas.</p><p class="row">${ON.dm?'<button class="btn s" data-act="novaon">+ Ficha nova na mesa</button>':''}<button class="btn s ghost" data-act="msair">Sair da mesa</button><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`;
+ else if(!u)body=`${ON.convite?`<p><b>Você foi convidado para a mesa ${esc(ON.convite)}.</b></p>`:''}<p class="hint">Com a mesa online, as fichas ficam num servidor: o Mestre vê na hora o que cada jogador muda, e o que ele muda aparece para o jogador. Fichas fora da mesa continuam só neste aparelho.</p><p class="row"><button class="btn solid s" data-act="login">Entrar com Google</button></p>`;
+ else if(!ON.room){const ms=(ON.mesas||[]);
+  body=`<p class="hint">Conectado como ${esc(u.displayName||u.email||'')}.</p>
+  ${ms.length?`<p class="lb">Suas mesas</p>${ms.map(m=>`<p class="row"><button class="btn s${m.role==='dm'?' solid':''}" data-act="mabrir" data-v="${esc(m.id)}">${esc(m.nome||m.id)} · ${m.role==='dm'?'Mestre':'Jogador'}</button></p>`).join('')}`:''}
+  <p class="lb" style="margin-top:8px">Sou o Mestre: criar mesa nova</p><p class="row"><input class="f" id="mnome" placeholder="Nome da mesa" style="width:200px" aria-label="Nome da mesa"><button class="btn s" data-act="mcriar">Criar mesa</button></p>
+  <p class="lb">Sou jogador: entrar com o código ou link</p><p class="row"><input class="f" id="mcode" placeholder="Código ou link" autocapitalize="characters" style="width:200px" aria-label="Código da mesa"><button class="btn s" data-act="mentrar">Entrar</button></p>
+  <p class="row"><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`}
+ else body=`<p class="hint">Código da mesa: <b style="font-size:20px;letter-spacing:2px">${esc(ON.room)}</b>. ${ON.dm?'Você vê e edita as fichas de todos.':'Você vê e edita as suas fichas; o Mestre vê e edita todas.'} Fichas com o selo “mesa” sincronizam sozinhas.</p>
+  <p class="row"><button class="btn solid s" data-act="convidar">Convidar jogadores</button>${ON.dm?'<button class="btn s" data-act="novaon">+ Ficha nova na mesa</button>':''}<button class="btn s ghost" data-act="msair">Sair da mesa</button><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`;
  return`<details class="box mesa"${ON.room?'':' open'}><summary>${sum}</summary>${e}${body}</details>`}
 
 /* ---------- exportar e importar ---------- */
@@ -928,6 +951,9 @@ function act(a,v,el){const id=cur;
  if(a==='mentrar')return entrarMesa(($('#mcode')||{}).value);
  if(a==='msair')return sairMesa();
  if(a==='novaon')return novaOnline();
+ if(a==='mcriar')return criarMesa();
+ if(a==='mabrir')return entrarMesa(v);
+ if(a==='convidar')return convidar();
  if(a==='paramesa')return paraMesa(v);
  if(a==='go-grim'){st.alvo=cur;st.cat='grim';saveSt();render();window.scrollTo({top:0});return}
  if(a==='exp')return exportar();
@@ -977,7 +1003,7 @@ const relerSe=cats=>{const f=document.activeElement;if(cats.includes(st.cat)&&!(
 fetch('classes.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{CL=a;a.forEach(c=>{CLI[c.id]=c;c.hab.forEach(h=>{const en=nEn(h.n),cu=CUR[c.id+'|'+en]||CUR[en]||['pas',''];h.key=c.id+'|'+h.n;h.tp=cu[0];h.rec=cu[1];HBI[h.key]=h})});relerSe(['ficha'])}).catch(()=>note('Não consegui carregar as classes. Confira a internet e abra o livro de novo.'));
 fetch('itens.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{IT=a;a.forEach(i=>ITI[i.id]=i);relerSe(['ficha','arsenal'])}).catch(()=>note('Não consegui carregar os itens. Confira a internet e abra o livro de novo.'));
 load();
-try{if(localStorage.getItem('livro-online')==='1')fbInit()}catch(e){}
+try{if(ON.convite||localStorage.getItem('livro-online')==='1')fbInit()}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
