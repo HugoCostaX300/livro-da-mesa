@@ -745,15 +745,15 @@ function ownEd(id,a,i,e){const at=(f,ph,x='')=>`<input class="f" data-id="${esc(
  <div class="fld"><span class="lb">O que faz</span><textarea class="ruled" data-id="${esc(id)}" data-arr="${a}" data-i="${i}" data-f="desc" rows="3" placeholder="Descreva o efeito completo" aria-label="O que faz">${esc(e.desc??e.x??'')}</textarea></div>
  <div class="fld"><span class="lb">Em círculos maiores</span>${at('sup','Opcional')}</div></div>`}
 
-/* ---------- classes, habilidades e nível (até o 5) ---------- */
-const NMAX=5;
-const SLOTS={pleno:{1:[2],2:[3],3:[4,2],4:[4,3],5:[4,3,2]},meio:{1:[2],2:[2],3:[3],4:[3],5:[4,2]}};
-const PACTO={1:[1,1],2:[2,1],3:[2,2],4:[2,2],5:[2,3]};
-const CONT={'srd-bard':{tru:[2,2,2,3,3],prep:[4,5,6,7,9]},'srd-cleric':{tru:[3,3,3,4,4],prep:[4,5,6,7,9]},'srd-druid':{tru:[2,2,2,3,3],prep:[4,5,6,7,9]},'srd-sorcerer':{tru:[4,4,4,5,5],prep:[2,4,6,7,9]},'srd-wizard':{tru:[3,3,3,4,4],prep:[4,5,6,7,9]},'srd-warlock':{tru:[2,2,2,3,3],prep:[2,3,4,5,6],inv:[1,3,3,3,5]},'srd-paladin':{prep:[2,3,4,5,6]},'srd-ranger':{prep:[2,3,4,5,6]}};
+/* ---------- classes, habilidades e nível (até o 7) ---------- */
+const NMAX=7;
+const SLOTS={pleno:{1:[2],2:[3],3:[4,2],4:[4,3],5:[4,3,2],6:[4,3,3],7:[4,3,3,1]},meio:{1:[2],2:[2],3:[3],4:[3],5:[4,2],6:[4,2],7:[4,3]}};
+const PACTO={1:[1,1],2:[2,1],3:[2,2],4:[2,2],5:[2,3],6:[2,3],7:[2,4]};
+const CONT={'srd-bard':{tru:[2,2,2,3,3,3,3],prep:[4,5,6,7,9,10,11]},'srd-cleric':{tru:[3,3,3,4,4,4,4],prep:[4,5,6,7,9,10,11]},'srd-druid':{tru:[2,2,2,3,3,3,3],prep:[4,5,6,7,9,10,11]},'srd-sorcerer':{tru:[4,4,4,5,5,5,5],prep:[2,4,6,7,9,10,11]},'srd-wizard':{tru:[3,3,3,4,4,4,4],prep:[4,5,6,7,9,10,11]},'srd-warlock':{tru:[2,2,2,3,3,3,3],prep:[2,3,4,5,6,7,8],inv:[1,3,3,3,5,5,6]},'srd-paladin':{prep:[2,3,4,5,6,6,7]},'srd-ranger':{prep:[2,3,4,5,6,6,7]}};
 const MARC=['srd-barbarian','srd-fighter','srd-paladin','srd-ranger'];
 const MAEST=['srd-barbarian','srd-fighter','srd-paladin','srd-ranger','srd-rogue'];
 const TIPOH={acao:'Ação',bonus:'Ação bônus',reacao:'Reação',ataque:'Na ação de Ataque',livre:'Sem ação',min:'1 minuto',pas:'Passiva'};
-const CUR={'Rage':['bonus','1 uso volta no descanso curto; todos no longo'],'Unarmored Defense':['pas',''],'Weapon Mastery':['pas','Troca as armas no descanso longo'],'Danger Sense':['pas',''],'Reckless Attack':['livre','No primeiro ataque do turno'],'Primal Knowledge':['pas',''],'Frenzy':['pas','1× por turno, em Fúria'],'Extra Attack':['ataque',''],'Fast Movement':['pas',''],
+const CUR={'Instinctive Pounce':['livre','Junto com a Ação Bônus de entrar em Fúria'],'Countercharm':['reacao',''],"Dark One's Own Luck":['livre','Usos = mod. de Carisma (mín. 1); voltam no descanso longo'],'Natural Recovery':['livre','1×, volta no descanso longo'],'Wholeness of Body':['bonus','Usos = mod. de Sabedoria (mín. 1); voltam no descanso longo'],'Rage':['bonus','1 uso volta no descanso curto; todos no longo'],'Unarmored Defense':['pas',''],'Weapon Mastery':['pas','Troca as armas no descanso longo'],'Danger Sense':['pas',''],'Reckless Attack':['livre','No primeiro ataque do turno'],'Primal Knowledge':['pas',''],'Frenzy':['pas','1× por turno, em Fúria'],'Extra Attack':['ataque',''],'Fast Movement':['pas',''],
 'Bardic Inspiration':['bonus','Volta no descanso longo (no curto a partir do nível 5)'],'Spellcasting':['pas','Espaços voltam no descanso longo'],'Expertise':['pas',''],'Jack of All Trades':['pas',''],'Bonus Proficiencies':['pas',''],'Cutting Words':['reacao','Gasta Inspiração de Bardo'],'Font of Inspiration':['pas','Inspiração volta no descanso curto'],
 'Eldritch Invocations':['pas',''],'Pact Magic':['pas','Espaços voltam no descanso curto'],'Magical Cunning':['min','1×, volta no descanso longo'],"Dark One's Blessing":['pas',''],'Fiend Spells':['pas',''],
 'Divine Order':['pas',''],'Channel Divinity':['acao','1 uso volta no descanso curto; todos no longo'],'srd-paladin|Channel Divinity':['bonus','1 uso volta no descanso curto; todos no longo'],'Disciple of Life':['pas',''],'Life Domain Spells':['pas',''],'Preserve Life':['acao','Gasta Canalizar Divindade'],'Sear Undead':['pas',''],
@@ -769,7 +769,7 @@ const nrm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLow
 const md=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<i>$1</i>');
 function clsOf(d){return d&&CLI[d.cls]||null}
 function subOk(d,h){if(!h.sub)return true;const a=nrm(d.sub),b=nrm(h.sub);return !!a&&(a.includes(b)||b.includes(a))}
-function slotsFor(cid,n){const c=CLI[cid];const o={1:0,2:0,3:0};if(!c||!c.conj)return o;n=Math.min(NMAX,Math.max(1,num(n)||1));
+function slotsFor(cid,n){const c=CLI[cid];const o={1:0,2:0,3:0,4:0};if(!c||!c.conj)return o;n=Math.min(NMAX,Math.max(1,num(n)||1));
  if(c.conj.tipo==='pacto'){const[q,cc]=PACTO[n];o[cc]=q;return o}
  ((SLOTS[c.conj.tipo]||{})[n]||[]).forEach((q,i)=>o[i+1]=q);return o}
 /* ---------- multiclasse ---------- */
@@ -783,13 +783,13 @@ function reqMC(c,d){const a=String(c&&c.atr||''),ou=/ ou /i.test(a),ks=a.toLower
  return{ok:ou?ks.some(k=>num(d[k])>=13):ks.every(k=>num(d[k])>=13),txt:a+' 13 ou mais'}}
 function slotsMC(d){const c2=cls2Of(d),n2=nv2(d);if(!c2||!n2)return{o:slotsFor(d.cls,d.nivel),p:null};
  const L=[[clsOf(d),nv1(d)],[c2,n2]].filter(([c])=>c&&c.conj),pac=L.find(([c])=>c.conj.tipo==='pacto'),nor=L.filter(([c])=>c.conj.tipo!=='pacto');
- let o={1:0,2:0,3:0},pp=null;
+ let o={1:0,2:0,3:0,4:0},pp=null;
  if(pac){const[q,cc]=PACTO[Math.min(NMAX,pac[1])];pp={q,c:cc}}
  if(nor.length===1)o=slotsFor(nor[0][0].id,nor[0][1]);
  else if(nor.length===2){const lv=Math.min(NMAX,nor.reduce((t,[c,n])=>t+(c.conj.tipo==='pleno'?n:Math.ceil(n/2)),0));(SLOTS.pleno[lv]||[]).forEach((q,i)=>o[i+1]=q)}
  if(pp&&!nor.length){o[pp.c]=pp.q;pp=null}
  return{o,p:pp}}
-function slotPatch(d){const r=slotsMC(d),p={};[1,2,3].forEach(k=>{p['e'+k+'t']=r.o[k]||'';p['e'+k+'u']=Math.min(num(d['e'+k+'u']),r.o[k]||0)});
+function slotPatch(d){const r=slotsMC(d),p={};[1,2,3,4].forEach(k=>{p['e'+k+'t']=r.o[k]||'';p['e'+k+'u']=Math.min(num(d['e'+k+'u']),r.o[k]||0)});
  if(r.p){p.ept=r.p.q;p.epc=r.p.c;p.epu=Math.min(num(d.epu),r.p.q)}else{p.ept='';p.epc='';p.epu=0}return p}
 function dvStr(d){const c1=clsOf(d),c2=cls2Of(d);if(!c1)return d.dv||'';const a=c1.dv.slice(1);if(!c2||!nv2(d))return`${num(d.nivel)||1}d${a}`;
  const b=c2.dv.slice(1),n1=nv1(d),n2=nv2(d);return a===b?`${n1+n2}d${a}`:`${n1}d${a} + ${n2}d${b}`}
@@ -833,7 +833,7 @@ function addClassHabs(d){const tem=new Set((d.hab||[]).map(e=>e&&e.s).filter(Boo
  for(const[c,n,sb]of L)if(c)c.hab.filter(h=>h.nv<=n&&subOk({sub:sb},h)&&!tem.has(h.key)).forEach(h=>out.push({s:h.key}));return out}
 function slotsHtml(id){const d=D[id]||{},e=esc(id);
  const pac=num(d.ept)>0||(isMC(d)&&slotsMC(d).p)?`<div class="slot"><span class="lb" style="min-width:86px">Pacto${num(d.epc)?' ('+num(d.epc)+'º)':''}</span>${inp(id,'ept',d,'0','f',NUM+' aria-label="Espaços de Magia de Pacto"')}<div class="pips" data-live="pip" data-id="${e}" data-n="p">${pipsHtml(id,'p')}</div></div><p class="hint">Pacto: espaços do Bruxo, voltam no descanso curto.</p>`:'';
- return pac+[1,2,3].map(n=>`<div class="slot"><span class="lb" style="min-width:86px">${n}º círculo</span>${inp(id,'e'+n+'t',d,'0','f',NUM+` aria-label="Espaços de ${n}º círculo"`)}<div class="pips" data-live="pip" data-id="${e}" data-n="${n}">${pipsHtml(id,n)}</div></div>`).join('')}
+ return pac+[1,2,3,4].filter(n=>n<4||num(d.e4t)||slotsMC(d).o[4]).map(n=>`<div class="slot"><span class="lb" style="min-width:86px">${n}º círculo</span>${inp(id,'e'+n+'t',d,'0','f',NUM+` aria-label="Espaços de ${n}º círculo"`)}<div class="pips" data-live="pip" data-id="${e}" data-n="${n}">${pipsHtml(id,n)}</div></div>`).join('')}
 function pipsHtml(id,n){const d=D[id]||{},t=Math.min(9,num(d['e'+n+'t'])),u=num(d['e'+n+'u']);if(!t)return'<span class="hint">—</span>';return Array.from({length:t},(_,i)=>`<button class="pip${i<u?' on':''}" data-act="esp" data-n="${n}" data-v="${i}" aria-label="Espaço ${i+1}${n==='p'?' de Pacto':' de '+n+'º círculo'}"></button>`).join('')}
 function migr(d){if(d&&d.cat==='ficha'&&d.esp_t!=null&&d.e1t==null&&d.e2t==null&&d.e3t==null){const c=Math.min(3,Math.max(1,num(d.esp_c)||1));d['e'+c+'t']=num(d.esp_t);d['e'+c+'u']=num(d.esp_u)}return d}
 
@@ -861,8 +861,8 @@ function lvlHtml(id){const d=D[id],n=Math.max(1,num(d.nivel)||1),n2=n+1;
   const dv=num(c.dv.slice(1))||8,med=dv/2+1,con=mod(d.con),g=Math.max(1,med+con);
   rows.push(['Pontos de vida',`+<input class="f wq" id="lvpv" inputmode="numeric" value="${g}" aria-label="PV ganhos"> <span class="hint">média do d${dv} (${med}) ${sg(con)} de Constituição. Se a mesa rola o dado, troque pelo resultado + CON.</span>`]);
   if(pb({nivel:n})!==pb({nivel:n2}))rows.push(['Bônus de proficiência',`${sg(pb({nivel:n}))} → <b>${sg(pb({nivel:n2}))}</b> (perícias, salvaguardas, ataques e magias sobem junto)`]);
-  const{t}=lvlDepois(d),r1=slotsMC(d),r2=slotsMC(t);if(!r1.p&&!mc&&c1.conj&&c1.conj.tipo==='pacto'&&r2.p){const[q,cc]=PACTO[Math.min(NMAX,nv1(d))];r1.o={1:0,2:0,3:0};r1.p={q,c:cc}}
-  const sl=[1,2,3].filter(k=>(r1.o[k]||0)!==(r2.o[k]||0)).map(k=>`${k}º círculo: ${r1.o[k]||0} → <b>${r2.o[k]||0}</b>`);
+  const{t}=lvlDepois(d),r1=slotsMC(d),r2=slotsMC(t);if(!r1.p&&!mc&&c1.conj&&c1.conj.tipo==='pacto'&&r2.p){const[q,cc]=PACTO[Math.min(NMAX,nv1(d))];r1.o={1:0,2:0,3:0,4:0};r1.p={q,c:cc}}
+  const sl=[1,2,3,4].filter(k=>(r1.o[k]||0)!==(r2.o[k]||0)).map(k=>`${k}º círculo: ${r1.o[k]||0} → <b>${r2.o[k]||0}</b>`);
   if(r2.p&&(!r1.p||r1.p.q!==r2.p.q||r1.p.c!==r2.p.c))sl.push(`Pacto: ${r1.p?r1.p.q+' de '+r1.p.c+'º':'0'} → <b>${r2.p.q} de ${r2.p.c}º</b>`);
   if(sl.length)rows.push(['Espaços de magia',sl.join('<br>')+(isMC(t)&&nv2(t)&&cls2Of(t)&&cls2Of(t).conj&&c1.conj&&c1.conj.tipo!=='pacto'&&cls2Of(t).conj.tipo!=='pacto'?'<br><span class="hint">Duas classes conjuradoras: os espaços somam pela tabela de multiclasse.</span>':'')]);
   const ct=CONT[c.id],ant=(arr)=>cn?arr[cn-1]:0;
@@ -961,7 +961,7 @@ function fromF2(j){const f=j.campos||{},cid=F2C[f.classe]||'',c=CLI[cid],n=Math.
  d.mag=(j.magias||[]).filter(m=>m&&m.pt).map(m=>{const hit=SP&&SP.find(s=>nrm(nPt(s.nome))===nrm(m.pt)||(m.en&&nrm(nEn(s.nome))===nrm(m.en)));
   if(hit)return{s:hit.id};return{n:m.en?`${m.pt} (${m.en})`:m.pt,nivel:num(m.c),tempo:TM[nrm(m.t)]||TM[String(m.t||'').toLowerCase()]||'',conc:!!m.conc,rit:!!m.rit,desc:m.ef||''}});
  Object.assign(d,slotPatch(d));
- const g=j.gastos||{};[1,2,3].forEach(k=>{if(num(g['c'+k]))d['e'+k+'u']=num(g['c'+k])});if(num(g.pacto)){if(num(d.ept))d.epu=Math.min(num(g.pacto),num(d.ept));else if(c&&c.conj&&c.conj.tipo==='pacto'){const pc=PACTO[Math.min(5,n)][1];d['e'+pc+'u']=num(g.pacto)}}
+ const g=j.gastos||{};[1,2,3,4].forEach(k=>{if(num(g['c'+k]))d['e'+k+'u']=num(g['c'+k])});if(num(g.pacto)){if(num(d.ept))d.epu=Math.min(num(g.pacto),num(d.ept));else if(c&&c.conj&&c.conj.tipo==='pacto'){const pc=PACTO[Math.min(NMAX,n)][1];d['e'+pc+'u']=num(g.pacto)}}
  d.hab=addClassHabs(d);
  return d}
 
@@ -1033,7 +1033,7 @@ document.addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.lvk||t.id==='lvnova'){if(t.dataset.lvk)LV.k=t.dataset.lvk;else LV.nova=t.value;if(cur)$('#lvlb').innerHTML=lvlHtml(cur);return}
  if(t.id==='scl'){st.gf.cl=t.value;saveSt();liveUpd('glist');return}
  if(t.id==='alvo'){st.alvo=t.value;saveSt();t.blur();liveUpd('glist');liveUpd('alist');return}
- if(t.dataset.k==='cls'){const c=CLI[t.value],id=t.dataset.id,d=D[id],p={cls:t.value};if(c){p.classe=nPt(c.nome);if(c.conj)p.conj=c.conj.atributo;if(c.conj&&![1,2,3].some(k=>num(d['e'+k+'t']))){const s=slotsFor(t.value,d.nivel);[1,2,3].forEach(k=>{if(s[k])p['e'+k+'t']=s[k]})}}put(id,p);render();return}
+ if(t.dataset.k==='cls'){const c=CLI[t.value],id=t.dataset.id,d=D[id],p={cls:t.value};if(c){p.classe=nPt(c.nome);if(c.conj)p.conj=c.conj.atributo;if(c.conj&&![1,2,3,4].some(k=>num(d['e'+k+'t']))){const s=slotsFor(t.value,d.nivel);[1,2,3,4].forEach(k=>{if(s[k])p['e'+k+'t']=s[k]})}}put(id,p);render();return}
  if(t.dataset.k==='cls2'){const c=CLI[t.value],id=t.dataset.id,d=D[id],p={cls2:t.value,mc:1};if(c)p.classe2=nPt(c.nome);if(!num(d.nv2))p.nv2=1;if((num(d.nivel)||1)<=num(p.nv2||d.nv2))p.nivel=num(p.nv2||d.nv2)+1;
   const tt={...d,...p};p.dv=dvStr(tt);if(c&&c.conj||clsOf(d)&&clsOf(d).conj)Object.assign(p,slotPatch(tt));put(id,p);render();if(p.nivel)toast('Nível total',p.nivel,'Ajustado para caber as duas classes');return}
  if(!t.dataset.k)return;
@@ -1117,7 +1117,7 @@ function act(a,v,el){const id=cur;
   $('#dmg').value='';refresh();return}
  if(a==='ms'||a==='mf'){const cnt=num(d[a]);put(id,{[a]:cnt===+v+1?+v:+v+1});liveUpd('morte');return}
  if(a==='esp'){const n=el.dataset.n,u=num(d['e'+n+'u']);put(id,{['e'+n+'u']:u===+v+1?+v:+v+1});liveUpd('pip');return}
- if(a==='rest'){put(id,{e1u:0,e2u:0,e3u:0,epu:0});liveUpd('pip');return}
+ if(a==='rest'){put(id,{e1u:0,e2u:0,e3u:0,e4u:0,epu:0});liveUpd('pip');return}
 }
 $('#file').addEventListener('change',async ev=>{const f=ev.target.files[0],id=imgTarget;ev.target.value='';if(!f||!id)return;
  try{const u=await shrink(f);if(!okImg(u))throw 0;put(id,{img:u});liveUpd('img');liveUpd('chips')}catch(e){note('Não consegui usar essa imagem. Tente uma foto JPG ou PNG.')}});
@@ -1130,7 +1130,7 @@ function toast(l,v,s){$('#tl').textContent=l;$('#tv').textContent=v;$('#ts').tex
 render();
 fetch('magias.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{SP=a;a.forEach(x=>SPI[x.id]=x);const f=document.activeElement;if(st.cat==='grim'&&!(f&&f.matches&&f.matches('input,textarea,select')))render();else liveUpd()}).catch(()=>note('Não consegui carregar o grimório. Confira a internet e abra o livro de novo.'));
 const relerSe=cats=>{const f=document.activeElement;if(cats.includes(st.cat)&&!(f&&f.matches&&f.matches('input,textarea,select')))render();else liveUpd()};
-fetch('classes.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{CL=a;a.forEach(c=>{CLI[c.id]=c;c.hab.forEach(h=>{const en=nEn(h.n),cu=CUR[c.id+'|'+en]||CUR[en]||['pas',''];h.key=c.id+'|'+h.n;h.tp=cu[0];h.rec=cu[1];HBI[h.key]=h})});relerSe(['ficha'])}).catch(()=>note('Não consegui carregar as classes. Confira a internet e abra o livro de novo.'));
+fetch('classes.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{CL=a;a.forEach(c=>{CLI[c.id]=c;const vis=new Set();c.hab.forEach(h=>{const en=nEn(h.n),cu=CUR[c.id+'|'+en]||CUR[en]||['pas',''];h.key=c.id+'|'+h.n+(vis.has(h.n)?'|'+h.nv:'');vis.add(h.n);h.tp=cu[0];h.rec=cu[1];HBI[h.key]=h})});relerSe(['ficha'])}).catch(()=>note('Não consegui carregar as classes. Confira a internet e abra o livro de novo.'));
 fetch('itens.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{IT=a;a.forEach(i=>ITI[i.id]=i);relerSe(['ficha','arsenal'])}).catch(()=>note('Não consegui carregar os itens. Confira a internet e abra o livro de novo.'));
 load();
 try{if(ON.convite||localStorage.getItem('livro-online')==='1')fbInit()}catch(e){}
