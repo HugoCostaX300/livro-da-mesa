@@ -4,7 +4,7 @@
 
 Livro de apoio para mesas presenciais de D&D 5e, para celular e tablet (PWA, Android primeiro): fichas de personagem com cálculos automáticos, grimório com as magias do SRD 5.2, diário de sessões, missões, NPCs, lugares, facções, lore e ideias da mesa.
 
-Os dados ficam só no aparelho (localStorage). Para passar anotações a outra pessoa: Capa > Exportar livro (ou "Enviar só esta ficha" na ficha) e, no outro aparelho, Importar arquivo > Juntar.
+Os dados ficam no aparelho (localStorage). Fichas podem ir para uma **mesa online**: login Google e o código de uma mesa do Arcana; ficam em `rooms/{mesa}/livroFichas` no Firestore do Arcana (projeto `arcana-mesa`), com sincronização em tempo real: o dono e o Mestre veem e editam. Para passar anotações a outra pessoa: Capa > Exportar livro (ou "Enviar só esta ficha" na ficha) e, no outro aparelho, Importar arquivo > Juntar.
 
 ## Estrutura
 
@@ -22,3 +22,9 @@ Depois de mudar o app, troque a versão do cache em `docs/sw.js` (por exemplo `l
 ## Licença do conteúdo de magias
 
 Magias do System Reference Document 5.2 © Wizards of the Coast, licença CC-BY-4.0 (https://creativecommons.org/licenses/by/4.0/). Tradução do projeto Arcana.
+
+## Mesa online
+
+- SDK do Firebase empacotado em `docs/fb.js` (firebase 13.5.1, esbuild), carregado só quando alguém usa a mesa online.
+- Regras: bloco `livroFichas` no `firestore.rules` do Arcana.
+- O domínio `hugocostax300.github.io` precisa estar em Firebase > Authentication > Settings > Authorized domains para o login Google funcionar.

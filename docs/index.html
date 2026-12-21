@@ -211,6 +211,10 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 .lvl td{border-bottom:1px solid var(--line);padding:5px 4px;vertical-align:top}
 .lvl td:first-child{color:var(--soft);font-style:italic;width:42%}
 .wq{width:64px;text-align:center}
+.mesa summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:600}
+.mesa .dot{width:10px;height:10px;border-radius:50%;background:#9b8162;flex:none}
+.mesa .dot.on{background:#3f8a3a;box-shadow:0 0 0 3px rgba(63,138,58,.2)}
+.chip .on-b{font-size:11px;background:#3f6b3a;color:#fff4e0;border-radius:999px;padding:0 7px;margin-left:2px}
 .own .ruled{font-size:16px}
 .cnt{display:grid;gap:0}
 .how ol{margin:6px 0 0;padding-left:22px}.how li{margin:4px 0}
@@ -355,22 +359,76 @@ function sorted(c){const a=byCat(c);
 /* ---------- armazenamento (só neste aparelho) ---------- */
 const LSK='livro-rpg-v1';let X={},eu='';
 try{eu=localStorage.getItem('livro-eu')||''}catch(e){}
-function setLocal(id,patch){if(id==='_meta')meta={...meta,...patch};else D[id]={...(D[id]||{}),...patch}}
+function setLocal(id,patch){if(id==='_meta')meta={...meta,...patch};else{D[id]={...(D[id]||{}),...patch};if(D[id]._room){(pend[id]||(pend[id]=new Set));for(const k in patch)pend[id].add(k)}}}
+const soLocal=()=>Object.fromEntries(Object.entries(D).filter(([,d])=>d&&!d._room));
+const limpa=d=>Object.fromEntries(Object.entries(d||{}).filter(([k])=>k[0]!=='_'));
 let cheio=false;
-function saveLocal(){try{localStorage.setItem(LSK,JSON.stringify({D,meta,X}));if(cheio){cheio=false;note('')}sync('Salvo neste aparelho');return true}
+function saveLocal(){try{localStorage.setItem(LSK,JSON.stringify({D:soLocal(),meta,X}));if(cheio){cheio=false;note('')}sync(ON.room?'Mesa '+ON.room+' · online':'Salvo neste aparelho');return true}
  catch(e){cheio=true;note('A memória do livro neste aparelho encheu. Tire ou troque imagens grandes e exporte um backup.');sync('Não salvou');return false}}
 const T2={};
-function put(id,patch){patch={...patch,em:Date.now()};if(eu)patch.por=eu;setLocal(id,patch);clearTimeout(T2.s);T2.s=setTimeout(saveLocal,150)}
-function del(id){delete D[id];X[id]=Date.now();saveLocal();st.sel[st.cat]=null;saveSt();render()}
+function put(id,patch){patch={...patch,em:Date.now()};const nm=eu||(ON.user&&ON.user.displayName)||'';if(nm)patch.por=nm;setLocal(id,patch);if(D[id]&&D[id]._room)return onPut(id,patch);clearTimeout(T2.s);T2.s=setTimeout(saveLocal,150)}
+function del(id){if(D[id]&&D[id]._room){onDel(id);return}delete D[id];X[id]=Date.now();saveLocal();st.sel[st.cat]=null;saveSt();render()}
 function load(){try{const s=JSON.parse(localStorage.getItem(LSK)||'{}');D=s.D||{};meta=s.meta||{};X=s.X||{}}catch(e){}
  Object.values(D).forEach(migr);
  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
  mode='local';sync(Object.keys(D).length?'Salvo neste aparelho':'Livro novo');render()}
 
+/* ---------- mesa online (Firebase do Arcana) ---------- */
+// Configuração pública do app web do Firebase (fica no site do Arcana em /__/firebase/init.json).
+// As permissões de verdade estão nas regras do Firestore do Arcana (livroFichas: dono e Mestre).
+const FBCFG={apiKey:'AIzaSyBYLBJ-YefEClkP3uq5uAhXDyOGawr9xy8',authDomain:'arcana-mesa.firebaseapp.com',projectId:'arcana-mesa',appId:'1:950170235963:web:5309540ac75f2d8984581e',messagingSenderId:'950170235963'};
+const ON={fb:null,auth:null,db:null,user:null,room:'',info:null,dm:false,unsub:null,carregando:false,erro:''};
+let pend={};
+try{ON.room=localStorage.getItem('livro-mesa')||''}catch(e){}
+async function fbInit(){if(ON.fb)return ON.fb;ON.carregando=true;liveUpd('mesa');
+ try{const fb=await import('./fb.js');const app=fb.initializeApp(FBCFG);ON.auth=fb.getAuth(app);
+  try{ON.db=fb.initializeFirestore(app,{localCache:fb.persistentLocalCache({tabManager:fb.persistentMultipleTabManager()})})}catch(e){ON.db=fb.initializeFirestore(app,{})}
+  ON.fb=fb;try{localStorage.setItem('livro-online','1')}catch(e){}
+  fb.onAuthStateChanged(ON.auth,u=>{ON.user=u;ON.carregando=false;if(u&&ON.room)entrarMesa(ON.room,true);else if(!u)sairMesa(true);liveUpd('mesa');liveUpd('chips')});
+  return fb}catch(e){ON.carregando=false;ON.erro='Sem internet para conectar à mesa.';liveUpd('mesa');return null}}
+async function login(){const fb=await fbInit();if(!fb)return;try{await fb.signInWithPopup(ON.auth,new fb.GoogleAuthProvider())}
+ catch(e){const c=e&&e.code||'';ON.erro=c==='auth/unauthorized-domain'?'O Firebase do Arcana ainda não libera este endereço. O dono do Arcana precisa adicionar hugocostax300.github.io em Authentication > Settings > Authorized domains.':c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request'?'':'Não consegui entrar com o Google ('+c+').';liveUpd('mesa')}}
+async function logout(){if(!ON.fb)return;await sairMesa();await ON.fb.signOut(ON.auth)}
+function errMesa(e){const c=e&&e.code||'';ON.erro=c==='permission-denied'?'A mesa ainda não aceita fichas do Livro: o Mestre precisa publicar as regras novas do Arcana (PR #8).':'Problema na conexão com a mesa ('+(c||'erro')+').';liveUpd('mesa')}
+async function entrarMesa(code,silencioso){const fb=ON.fb;if(!fb||!ON.user)return;code=String(code||'').toUpperCase().replace(/[^A-Z0-9]/g,'');if(!code)return;
+ try{const r=await fb.getDoc(fb.doc(ON.db,'rooms',code));if(!r.exists()){if(!silencioso){ON.erro='Não achei a mesa '+code+'. Confira o código no Arcana.';liveUpd('mesa')}return}
+  const info=r.data(),uid=ON.user.uid,dm=(info.dmUids||[]).includes(uid);
+  await fb.setDoc(fb.doc(ON.db,'rooms',code,'members',uid),{uid,roomId:code,name:ON.user.displayName||eu||'Jogador',role:dm?'dm':'player',roomName:info.name||'',joinedAt:fb.serverTimestamp(),lastSeen:Date.now()});
+  if(ON.unsub)ON.unsub();ON.room=code;ON.info=info;ON.dm=dm;ON.erro='';try{localStorage.setItem('livro-mesa',code)}catch(e){}
+  const col=fb.collection(ON.db,'rooms',code,'livroFichas');
+  ON.unsub=fb.onSnapshot(dm?col:fb.query(col,fb.where('ownerUid','==',uid)),{includeMetadataChanges:false},qs=>{
+   for(const ch of qs.docChanges()){const id=ch.doc.id;if(ch.type==='removed'){if(D[id]&&D[id]._room)delete D[id];continue}
+    const data=migr({...ch.doc.data(),_room:code}),loc=D[id];if(loc&&loc._room&&pend[id])for(const k of pend[id])data[k]=loc[k];D[id]=data}
+   sync('Mesa '+code+' · '+(qs.metadata.fromCache?'sem internet (salva quando voltar)':'online'));refresh()},errMesa);
+  sync('Mesa '+code+' · online');liveUpd('mesa');liveUpd('chips')}catch(e){errMesa(e)}}
+async function sairMesa(semApagar){if(ON.unsub){ON.unsub();ON.unsub=null}for(const[k,d]of Object.entries(D))if(d&&d._room)delete D[k];ON.room='';ON.info=null;ON.dm=false;
+ if(!semApagar)try{localStorage.removeItem('livro-mesa')}catch(e){}sync('Salvo neste aparelho');render()}
+const OQ={};
+function onPut(id,patch){const q=OQ[id]||(OQ[id]={p:{},run:0});Object.assign(q.p,patch);onFlush(id)}
+async function onFlush(id){const q=OQ[id],fb=ON.fb;if(q.run||!fb)return;q.run=1;
+ while(Object.keys(q.p).length){const p=q.p;q.p={};const d=D[id];if(!d||!d._room)break;const ref=fb.doc(ON.db,'rooms',d._room,'livroFichas',id);
+  try{await fb.updateDoc(ref,limpa(p));for(const k in p)if(!(k in q.p))pend[id]&&pend[id].delete(k)}catch(e){errMesa(e);break}}
+ q.run=0}
+async function onDel(id){const d=D[id],fb=ON.fb;if(!fb||!d)return;try{await fb.deleteDoc(fb.doc(ON.db,'rooms',d._room,'livroFichas',id));delete D[id];st.sel.ficha=null;saveSt();render()}catch(e){errMesa(e)}}
+async function paraMesa(id){const fb=ON.fb,d=D[id];if(!fb||!ON.room||!d||d._room)return;
+ const doc={...limpa(d),ownerUid:ON.user.uid,ownerNome:ON.user.displayName||eu||'',em:Date.now()};
+ try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroFichas',id),doc);delete D[id];D[id]={...doc,_room:ON.room};saveLocal();render();toast('Na mesa',d.t||'Ficha',ON.dm?'Agora fica salva na mesa':'O Mestre já vê esta ficha')}catch(e){errMesa(e)}}
+async function novaOnline(){const fb=ON.fb;if(!fb||!ON.room)return;const id=rid();
+ const doc={cat:'ficha',t:'',nivel:1,for:10,des:10,con:10,int:10,sab:10,car:10,conj:'car',cri:Date.now(),em:Date.now(),inv:[],hab:[],ownerUid:ON.user.uid,ownerNome:ON.user.displayName||eu||''};
+ D[id]={...doc,_room:ON.room};st.sel.ficha=id;saveSt();render();try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroFichas',id),doc)}catch(e){errMesa(e)}}
+function mesaHtml(){const u=ON.user,e=ON.erro?`<p class="hint" style="color:var(--red)">${esc(ON.erro)}</p>`:'';
+ const sum=ON.room?`<span class="dot on"></span>Mesa ${esc(ON.room)}${ON.info&&ON.info.name?' · '+esc(ON.info.name):''} · ${ON.dm?'Mestre':'Jogador'}`:`<span class="dot"></span>Mesa online: ${u?'fora de mesa':'desligada'}`;
+ let body;
+ if(ON.carregando)body='<p class="hint">Conectando…</p>';
+ else if(!u)body=`<p class="hint">Com a mesa online, suas fichas ficam no servidor do Arcana: o Mestre vê o que você muda na hora, e o que ele muda aparece para você. Fichas fora da mesa continuam só neste aparelho.</p><p class="row"><button class="btn solid s" data-act="login">Entrar com Google</button></p>`;
+ else if(!ON.room)body=`<p class="hint">Conectado como ${esc(u.displayName||u.email||'')}. Digite o código da mesa (o Mestre vê no Arcana, arcana-mesa.web.app; mesa nova também se cria lá).</p><p class="row"><input class="f" id="mcode" placeholder="Código da mesa" autocapitalize="characters" style="width:150px;text-transform:uppercase" aria-label="Código da mesa"><button class="btn solid s" data-act="mentrar">Entrar na mesa</button><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`;
+ else body=`<p class="hint">${ON.dm?'Você é Mestre: vê e edita as fichas de todos desta mesa.':'Você vê e edita as suas fichas; o Mestre vê e edita todas.'} Fichas com o selo “mesa” sincronizam sozinhas.</p><p class="row">${ON.dm?'<button class="btn s" data-act="novaon">+ Ficha nova na mesa</button>':''}<button class="btn s ghost" data-act="msair">Sair da mesa</button><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`;
+ return`<details class="box mesa"${ON.room?'':' open'}><summary>${sum}</summary>${e}${body}</details>`}
+
 /* ---------- exportar e importar ---------- */
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const slug=t=>String(t||'ficha').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'ficha';
-async function exportar(soId){const pk={app:'livro-da-mesa',v:1,exportado:Date.now(),por:eu||'',D:soId?{[soId]:D[soId]}:D,meta:soId?{}:meta,X:soId?{}:X};
+async function exportar(soId){const pk={app:'livro-da-mesa',v:1,exportado:Date.now(),por:eu||'',D:soId?{[soId]:limpa(D[soId])}:soLocal(),meta:soId?{}:meta,X:soId?{}:X};
  const nome=soId?`ficha-${slug(D[soId].t)}.json`:`livro-da-mesa-${hoje()}.json`;
  const blob=new Blob([JSON.stringify(pk)],{type:'application/json'});
  try{const f=new File([blob],nome,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nome});return}}catch(e){if(e&&e.name==='AbortError')return}
@@ -388,9 +446,9 @@ $('#ifile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.t
   $('#impinfo').textContent=`${n} ${n===1?'página':'páginas'} (${fc} ${fc===1?'ficha':'fichas'})${j.por?', de '+String(j.por).slice(0,40):''}, exportado ${ago(j.exportado)}.`;
   $('#imp').showModal()}catch(e){toast('Arquivo inválido','?','Escolha um arquivo do Livro da Mesa ou da Ficha 2.0')}});
 function importar(modo){const b=$('[data-act="imp-sub"]');delete b.dataset.ok;b.textContent='Substituir tudo';if(!pacote)return;const p=pacote;pacote=null;$('#imp').close();
- if(modo==='sub'){D={...p.D};meta={...p.meta};X={...p.X}}
+ if(modo==='sub'){const on=Object.fromEntries(Object.entries(D).filter(([,d])=>d&&d._room));D={...p.D,...on};meta={...p.meta};X={...p.X}}
  else{let novos=0,atu=0;for(const[k,t]of Object.entries(p.X))if(typeof t==='number'&&t>(X[k]||0))X[k]=t;
-  for(const[k,d]of Object.entries(p.D)){const l=D[k];if(!l){novos++;D[k]=d}else if((d.em||0)>(l.em||0)){atu++;D[k]=d}}
+  for(const[k,d]of Object.entries(p.D)){const l=D[k];if(l&&l._room)continue;if(!l){novos++;D[k]=d}else if((d.em||0)>(l.em||0)){atu++;D[k]=d}}
   for(const[k,t]of Object.entries(X))if(D[k]&&(D[k].em||0)<=t)delete D[k];
   if((p.meta.em||0)>(meta.em||0))meta={...p.meta};toast('Importado',novos+atu,`${novos} novas, ${atu} atualizadas`)}
  saveLocal();render()}
@@ -463,12 +521,12 @@ function rGen(c,sel){const g=GEN[c];
  return[L,R]}
 
 /* ---------- fichas ---------- */
-function chipsHtml(){return sorted('ficha').map(d=>`<button class="chip${d.id===cur?' on':''}" data-act="open" data-v="${esc(d.id)}"><i${okImg(d.img)?` style="background-image:url('${d.img}')"`:''}>${okImg(d.img)?'':esc((d.t||'?')[0])}</i>${esc(d.t||'Sem nome')}</button>`).join('')+`<button class="chip add" data-act="newf">+ Nova ficha</button>`}
+function chipsHtml(){return sorted('ficha').map(d=>`<button class="chip${d.id===cur?' on':''}" data-act="open" data-v="${esc(d.id)}"><i${okImg(d.img)?` style="background-image:url('${d.img}')"`:''}>${okImg(d.img)?'':esc((d.t||'?')[0])}</i>${esc(d.t||'Sem nome')}${d._room?`<span class="on-b">mesa</span>${ON.dm&&d.ownerUid!==(ON.user&&ON.user.uid)&&d.ownerNome?' <small>'+esc(String(d.ownerNome).split(' ')[0])+'</small>':''}`:''}</button>`).join('')+`<button class="chip add" data-act="newf">+ Nova ficha</button>`}
 function rFicha(id){
- if(!id){const L=`<p class="kick">Fichas</p><h2>Fichas de personagem</h2><div class="chips" data-live="chips">${chipsHtml()}</div><p class="intro">A ficha é tudo o que seu personagem é e sabe fazer. Crie uma para cada personagem da mesa. Os números se calculam sozinhos a partir dos atributos e do nível.</p>`;
+ if(!id){const L=`<p class="kick">Fichas</p><h2>Fichas de personagem</h2><div data-live="mesa">${mesaHtml()}</div><div class="chips" data-live="chips">${chipsHtml()}</div><p class="intro">A ficha é tudo o que seu personagem é e sabe fazer. Crie uma para cada personagem da mesa. Os números se calculam sozinhos a partir dos atributos e do nível.</p>`;
   return[L,`<div style="display:grid;place-items:center;height:100%;text-align:center"><div><h2>Nenhuma ficha</h2><p class="intro">Toque em “Nova ficha” para começar.</p><button class="btn solid" data-act="newf">+ Nova ficha</button></div></div>`]}
  const d=D[id],e=esc(id);
- const L=`<div class="chips" data-live="chips">${chipsHtml()}</div>
+ const L=`<div data-live="mesa">${mesaHtml()}</div><div class="chips" data-live="chips">${chipsHtml()}</div>
  <div class="fhead"><div class="fig" data-live="img" data-id="${e}">${imgBox(id)}</div><div>
   ${inp(id,'t',d,'Nome do personagem','f h')}
   <div class="g3"><div class="fld">${lb('Classe','cls')}<select class="st" data-id="${e}" data-k="cls" aria-label="Classe"><option value="">Outra</option>${(CL||[]).filter(c=>c.hab.length||c.conj).map(c=>`<option value="${esc(c.id)}"${d.cls===c.id?' selected':''}>${esc(nPt(c.nome))}</option>`).join('')}</select>${clsOf(d)?'':inp(id,'classe',d,'Nome da classe','f')}</div>
@@ -484,7 +542,7 @@ function rFicha(id){
  ${h3('Perícias','per')}
  <div class="cols">${SK.map(([k,n,a])=>`<div class="sk"><button class="ck3${d['e_'+k]?' e':d['p_'+k]?' p':''}" data-act="skc" data-v="${k}" aria-label="${n}: ${d['e_'+k]?'especialização':d['p_'+k]?'treinado':'sem treino'}"></button><span class="val" data-c="k_${k}"></span>${lb(`${n} <i>${AB[a]}</i>`,'sk_'+k)}</div>`).join('')}</div>
  <p class="foot" data-live="foot" data-id="${e}">${footHtml(id)}</p>
- <p class="row"><button class="btn s" data-act="expf" data-v="${e}">Enviar só esta ficha</button><button class="btn s ghost" data-act="del" data-v="${e}">Apagar ficha</button></p>`;
+ <p class="row">${ON.room&&!d._room?`<button class="btn solid s" data-act="paramesa" data-v="${e}">Pôr na mesa ${esc(ON.room)}</button>`:""}${d._room?`<span class="hint">Na mesa ${esc(d._room)}${d.ownerNome?" · de "+esc(d.ownerNome):""}. </span>`:""}<button class="btn s" data-act="expf" data-v="${e}">Enviar só esta ficha</button><button class="btn s ghost" data-act="del" data-v="${e}">Apagar ficha</button></p>`;
  const T=[['combate','Combate'],['magias','Magias'],['hab','Habilidades'],['inv','Inventário'],['pers','Personagem']];
  const R=`<div class="subt">${T.map(([k,n])=>`<button class="${st.tab===k?'on':''}" data-act="tab" data-v="${k}">${n}</button>`).join('')}</div>${rTab(id,d)}`;
  return[L,R]}
@@ -796,7 +854,7 @@ function grimDet(s){const fs=sorted('ficha');const alvo=fs.find(x=>x.id===st.alv
  <p class="row" style="justify-content:flex-end"><button class="btn s ghost" data-act="gsel" data-v="${esc(s.id)}">Fechar ▴</button></p>`}
 
 /* ---------- render ---------- */
-const LIVE={alist:alistHtml,pip:el=>pipsHtml(el.dataset.id,el.dataset.n),fhab:el=>fhabHtml(el.dataset.id),farm:el=>farmHtml(el.dataset.id),fitm:el=>fitmHtml(el.dataset.id),catk:el=>catkHtml(el.dataset.id),glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
+const LIVE={mesa:mesaHtml,alist:alistHtml,pip:el=>pipsHtml(el.dataset.id,el.dataset.n),fhab:el=>fhabHtml(el.dataset.id),farm:el=>farmHtml(el.dataset.id),fitm:el=>fitmHtml(el.dataset.id),catk:el=>catkHtml(el.dataset.id),glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
 function liveUpd(only){const a=document.activeElement;$$('[data-live]').forEach(el=>{const k=el.dataset.live;if(only&&k!==only)return;if(a&&a!==document.body&&el.contains(a)&&a.matches('input,textarea,select'))return;const h=LIVE[k](el);if(el._h!==h){el.innerHTML=h;el._h=h}});if(!canW)roMode();fillNames()}
 function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function pick(){const c=st.cat;let sel=st.sel[c]||null;if(sel&&!D[sel])sel=null;if(c==='ficha'&&!sel){const f=sorted('ficha')[0];sel=f?f.id:null}return sel}
@@ -814,6 +872,7 @@ function refresh(){if(key()!==rk){const a=document.activeElement;if(!(a&&$('#boo
  const a=document.activeElement;
  $$('#book [data-k]').forEach(el=>{if(el===a)return;const d=getDoc(el.dataset.id);if(!d)return;const v=d[el.dataset.k];
   if(el.type==='checkbox')el.checked=!!v;else{const s=String(v??(el.tagName==='SELECT'?el.value:''));if(el.value!==s){el.value=s;if(el.tagName==='TEXTAREA')fit(el)}}});
+ $$('#book [data-act="skc"]').forEach(b=>{const d=D[cur];if(!d)return;const k=b.dataset.v;b.className='ck3'+(d['e_'+k]?' e':d['p_'+k]?' p':'')});
  $('#campName').textContent=meta.nome||'';patchComputed();liveUpd()}
 function roMode(){$$('#book input:not(#q):not(#gq):not(#dmg),#book textarea,#book select').forEach(x=>x.disabled=true);$$('#book [data-act="new"],#book [data-act="newf"],#book [data-act="del"],#book [data-act="add"],#book .x').forEach(x=>x.classList.add('hide'))}
 
@@ -864,6 +923,12 @@ function act(a,v,el){const id=cur;
   if(ex>=0&&it.cat!=='arma'){const n=[...inv];n[ex]={...n[ex],q:num(n[ex].q||1)+1};put(fid,{inv:n})}else put(fid,{inv:[...inv,{s:v,q:1}]});
   return toast('Adicionado',nPt(it.nome),'no inventário de '+(f.t||'sem nome'))}
  if(a==='lvlok'){if(cur)lvlOk(cur);return}
+ if(a==='login')return login();
+ if(a==='logout')return logout();
+ if(a==='mentrar')return entrarMesa(($('#mcode')||{}).value);
+ if(a==='msair')return sairMesa();
+ if(a==='novaon')return novaOnline();
+ if(a==='paramesa')return paraMesa(v);
  if(a==='go-grim'){st.alvo=cur;st.cat='grim';saveSt();render();window.scrollTo({top:0});return}
  if(a==='exp')return exportar();
  if(a==='expf')return D[v]&&exportar(v);
@@ -912,6 +977,7 @@ const relerSe=cats=>{const f=document.activeElement;if(cats.includes(st.cat)&&!(
 fetch('classes.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{CL=a;a.forEach(c=>{CLI[c.id]=c;c.hab.forEach(h=>{const en=nEn(h.n),cu=CUR[c.id+'|'+en]||CUR[en]||['pas',''];h.key=c.id+'|'+h.n;h.tp=cu[0];h.rec=cu[1];HBI[h.key]=h})});relerSe(['ficha'])}).catch(()=>note('Não consegui carregar as classes. Confira a internet e abra o livro de novo.'));
 fetch('itens.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(a=>{IT=a;a.forEach(i=>ITI[i.id]=i);relerSe(['ficha','arsenal'])}).catch(()=>note('Não consegui carregar os itens. Confira a internet e abra o livro de novo.'));
 load();
+try{if(localStorage.getItem('livro-online')==='1')fbInit()}catch(e){}
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
