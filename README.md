@@ -35,3 +35,9 @@ Magias do System Reference Document 5.2 © Wizards of the Coast, licença CC-BY-
 - O Mestre pode marcar uma página como **secreta**: só ele vê.
 - **Exportar história** não leva fichas. Ao importar, as fichas vêm desmarcadas para não criar cópias.
 - Precisa das regras do Arcana com `livroPaginas`, `dmLivroPaginas` e `livroSugestoes`.
+
+### Multiclasse
+- Na ficha: **+ Multiclasse (2ª classe)** para quem já é multiclasse; o campo Nível vira **Nível total**.
+- **Subir de nível** deixa escolher em qual classe subir, ou começar outra classe (mostra o requisito de 13 no atributo e as proficiências que ganha).
+- Espaços de magia pela regra de multiclasse (2024): duas conjuradoras somam na tabela (meio-conjurador conta metade, arredondando para cima); a Magia de Pacto do Bruxo fica numa linha separada.
+- Dados de vida das duas classes, habilidades das duas e importação de `classe2`/`nivel2` da Ficha 2.0.

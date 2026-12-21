@@ -323,6 +323,8 @@ const H={
  aparencia:['Aparência','Idade, altura, peso e cores. Serve para todos imaginarem o personagem.'],
  aliados:['Aliados e organizações','Grupos, amigos, patronos e inimigos ligados ao personagem.'],
  subcl:['Subclasse','A especialização da classe, escolhida no nível 3 (Patrono do Bruxo, Domínio do Clérigo, Caminho do Bárbaro…). O livro traz as subclasses do SRD; se a sua for outra, escreva o nome e anote as habilidades como próprias.'],
+ nv2:['Nível na 2ª classe','Quantos níveis você tem na segunda classe. O resto do nível total fica na primeira. Ex.: nível total 4 com 1 na 2ª classe = 3 na primeira.'],
+ mc:['Multiclasse','Ter níveis em duas classes. O nível total define a proficiência; cada classe dá as habilidades do nível que você tem nela. Para entrar numa classe nova precisa de 13 ou mais no atributo principal dela e da classe atual. Os espaços de magia de duas classes conjuradoras se juntam numa tabela só; a Magia de Pacto do Bruxo fica separada.'],
  cls:['Classe','Escolha a classe para o livro calcular espaços de magia, proficiência com armas, subir de nível e listar as habilidades. “Outra” deixa escrever qualquer classe, sem cálculos.'],
  hab:['Habilidades','Tudo o que a classe e a subclasse dão, com etiquetas: <b>Ação</b>, <b>Ação bônus</b>, <b>Reação</b>, <b>Na ação de Ataque</b> (acontece dentro do seu ataque, sem gastar outra ação), <b>Sem ação</b> ou <b>Passiva</b> (sempre ligada). Em verde/roxo: quando os usos voltam (descanso curto ou longo).'],
  armadura:['Armadura e escudo','Escolha a armadura que você veste e marque o escudo. O livro calcula a CA: armadura leve soma toda a Destreza, média soma até +2, pesada não soma. Escudo dá +2. Habilidades como Defesa sem Armadura (Bárbaro, Monge) ou a magia Armadura Arcana mudam a conta: ajuste a CA à mão.'],
@@ -606,7 +608,8 @@ function rFicha(id){
   ${inp(id,'t',d,'Nome do personagem','f h')}
   <div class="g3"><div class="fld">${lb('Classe','cls')}<select class="st" data-id="${e}" data-k="cls" aria-label="Classe"><option value="">Outra</option>${(CL||[]).filter(c=>c.hab.length||c.conj).map(c=>`<option value="${esc(c.id)}"${d.cls===c.id?' selected':''}>${esc(nPt(c.nome))}</option>`).join('')}</select>${clsOf(d)?'':inp(id,'classe',d,'Nome da classe','f')}</div>
   <div class="fld">${lb('Subclasse','subcl')}<input class="f" data-id="${e}" data-k="sub" value="${esc(d.sub||'')}" list="dl-sub-f" placeholder="${clsOf(d)?esc(clsOf(d).subs[0]||''):''}" aria-label="Subclasse"><datalist id="dl-sub-f">${(clsOf(d)?clsOf(d).subs:[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
-  ${fld('Nível','nivel',id,'nivel',d,'1',NUM)}${fld('Espécie','especie',id,'especie',d,'Humano')}${fld('Antecedente','antecedente',id,'antecedente',d,'Soldado')}${fld('Alinhamento','alinhamento',id,'alinhamento',d,'Neutro')}${fld('Jogador','jogador',id,'jogador',d,'Nome')}${fld('XP','xp',id,'xp',d,'0')}</div>
+  ${fld(isMC(d)?'Nível total':'Nível','nivel',id,'nivel',d,'1',NUM)}${fld('Espécie','especie',id,'especie',d,'Humano')}${fld('Antecedente','antecedente',id,'antecedente',d,'Soldado')}${fld('Alinhamento','alinhamento',id,'alinhamento',d,'Neutro')}${fld('Jogador','jogador',id,'jogador',d,'Nome')}${fld('XP','xp',id,'xp',d,'0')}</div>
+  ${mcHtml(id,d)}
   <p class="row">${clsOf(d)&&num(d.nivel)<NMAX?`<button class="btn s" data-act="lvlup">Subir de nível</button>`:''}${num(d.nivel)>=NMAX?`<span class="hint">Nível ${NMAX}: o máximo que este livro calcula.</span>`:''}</p>
  </div></div>
  <div class="box pbar">${lb('Proficiência','prof')}<b data-c="pb"></b>${lb('Percepção passiva','pp')}<b data-c="pp"></b><label class="row">${lb('Inspiração','insp')}<input type="checkbox" class="ck" data-id="${e}" data-k="insp"${d.insp?' checked':''} aria-label="Inspiração"></label></div>
@@ -627,13 +630,13 @@ function rTab(id,d){const e=esc(id);
  <div class="fld">${lb('CD das suas magias','cd')}<span class="val" style="font-size:28px" data-c="cd"></span></div>
  <div class="fld">${lb('Ataque mágico','am')}<span class="val" style="font-size:28px" data-c="am"></span></div></div>
  <div class="box" style="margin-top:8px">${lb('Espaços de magia','esp')} <span class="hint">número = quantos tem; bolinhas = gastos</span>${slotsHtml(id)}
- <p class="row"><button class="btn s ghost" data-act="rest">Recuperar espaços</button>${clsOf(d)&&clsOf(d).conj?`<button class="btn s ghost" data-act="autoslot">Preencher pela classe e nível</button>`:''}</p>${clsOf(d)&&clsOf(d).conj&&clsOf(d).conj.tipo==='pacto'?'<p class="hint">Magia de Pacto: os espaços voltam no descanso curto.</p>':''}</div>
+ <p class="row"><button class="btn s ghost" data-act="rest">Recuperar espaços</button>${(clsOf(d)&&clsOf(d).conj)||(cls2Of(d)&&cls2Of(d).conj)?`<button class="btn s ghost" data-act="autoslot">Preencher pela classe e nível</button>`:''}</p>${clsOf(d)&&clsOf(d).conj&&clsOf(d).conj.tipo==='pacto'?'<p class="hint">Magia de Pacto: os espaços voltam no descanso curto.</p>':''}</div>
  <h3>Magias de ${esc(d.t||'personagem')}<span class="lb" data-h="magia" role="button" tabindex="0" aria-label="Como ler as magias"></span></h3>
  <p class="row"><button class="btn solid s" data-act="go-grim">+ Adicionar do grimório</button><button class="btn s" data-act="addown">+ Magia própria</button></p>
  <div data-live="fmag" data-id="${e}">${fmagHtml(id)}</div>`;
  if(st.tab==='hab')return`<h2>Habilidades</h2>
- <p class="intro">${clsOf(d)?`${esc(nPt(clsOf(d).nome))}${d.sub?' · '+esc(d.sub):''}, nível ${num(d.nivel)||1}.`:'Escolha a classe na ficha para trazer as habilidades.'} Toque numa habilidade para ler tudo.<span class="lb" data-h="hab" role="button" tabindex="0" aria-label="Como ler as habilidades"></span></p>
- <p class="row">${clsOf(d)?`<button class="btn solid s" data-act="addcls">+ Habilidades da classe</button>`:''}<button class="btn s" data-act="addownh">+ Habilidade própria</button></p>
+ <p class="intro">${clsOf(d)?`${esc(clsTxt(d))}${isMC(d)&&nv2(d)?'':', nível '+(num(d.nivel)||1)}.`:'Escolha a classe na ficha para trazer as habilidades.'} Toque numa habilidade para ler tudo.<span class="lb" data-h="hab" role="button" tabindex="0" aria-label="Como ler as habilidades"></span></p>
+ <p class="row">${clsOf(d)||cls2Of(d)?`<button class="btn solid s" data-act="addcls">+ Habilidades da classe</button>`:''}<button class="btn s" data-act="addownh">+ Habilidade própria</button></p>
  <div data-live="fhab" data-id="${e}">${fhabHtml(id)}</div>
  ${fldT('Outras características (texto livre)','carac',id,'carac',d,'Espécie, antecedente, talentos, invocações…')}`;
  if(st.tab==='inv')return`<h2>Inventário</h2>
@@ -769,14 +772,54 @@ function subOk(d,h){if(!h.sub)return true;const a=nrm(d.sub),b=nrm(h.sub);return
 function slotsFor(cid,n){const c=CLI[cid];const o={1:0,2:0,3:0};if(!c||!c.conj)return o;n=Math.min(NMAX,Math.max(1,num(n)||1));
  if(c.conj.tipo==='pacto'){const[q,cc]=PACTO[n];o[cc]=q;return o}
  ((SLOTS[c.conj.tipo]||{})[n]||[]).forEach((q,i)=>o[i+1]=q);return o}
+/* ---------- multiclasse ---------- */
+const ATRK={'força':'for','destreza':'des','constituição':'con','inteligência':'int','sabedoria':'sab','carisma':'car'};
+const MCPROF={'srd-barbarian':'escudos e armas marciais','srd-bard':'armadura leve, uma perícia da lista do Bardo e um instrumento musical','srd-cleric':'armadura leve e média e escudos','srd-druid':'armadura leve e escudos','srd-fighter':'armadura leve e média, escudos e armas marciais','srd-monk':'nenhuma','srd-paladin':'armadura leve e média, escudos e armas marciais','srd-ranger':'armadura leve e média, escudos, armas marciais e uma perícia da lista do Patrulheiro','srd-rogue':'armadura leve, uma perícia da lista do Ladino e ferramentas de ladrão','srd-sorcerer':'nenhuma','srd-warlock':'armadura leve','srd-wizard':'nenhuma'};
+function cls2Of(d){return d&&CLI[d.cls2]||null}
+function isMC(d){return !!(d&&(d.mc||d.cls2||d.classe2))}
+function nv2(d){return d&&(d.cls2||d.classe2)?Math.max(0,num(d.nv2)):0}
+function nv1(d){return Math.max(1,(num(d.nivel)||1)-nv2(d))}
+function reqMC(c,d){const a=String(c&&c.atr||''),ou=/ ou /i.test(a),ks=a.toLowerCase().split(/ ou | e /).map(x=>ATRK[x.trim()]).filter(Boolean);if(!ks.length)return null;
+ return{ok:ou?ks.some(k=>num(d[k])>=13):ks.every(k=>num(d[k])>=13),txt:a+' 13 ou mais'}}
+function slotsMC(d){const c2=cls2Of(d),n2=nv2(d);if(!c2||!n2)return{o:slotsFor(d.cls,d.nivel),p:null};
+ const L=[[clsOf(d),nv1(d)],[c2,n2]].filter(([c])=>c&&c.conj),pac=L.find(([c])=>c.conj.tipo==='pacto'),nor=L.filter(([c])=>c.conj.tipo!=='pacto');
+ let o={1:0,2:0,3:0},pp=null;
+ if(pac){const[q,cc]=PACTO[Math.min(NMAX,pac[1])];pp={q,c:cc}}
+ if(nor.length===1)o=slotsFor(nor[0][0].id,nor[0][1]);
+ else if(nor.length===2){const lv=Math.min(NMAX,nor.reduce((t,[c,n])=>t+(c.conj.tipo==='pleno'?n:Math.ceil(n/2)),0));(SLOTS.pleno[lv]||[]).forEach((q,i)=>o[i+1]=q)}
+ if(pp&&!nor.length){o[pp.c]=pp.q;pp=null}
+ return{o,p:pp}}
+function slotPatch(d){const r=slotsMC(d),p={};[1,2,3].forEach(k=>{p['e'+k+'t']=r.o[k]||'';p['e'+k+'u']=Math.min(num(d['e'+k+'u']),r.o[k]||0)});
+ if(r.p){p.ept=r.p.q;p.epc=r.p.c;p.epu=Math.min(num(d.epu),r.p.q)}else{p.ept='';p.epc='';p.epu=0}return p}
+function dvStr(d){const c1=clsOf(d),c2=cls2Of(d);if(!c1)return d.dv||'';const a=c1.dv.slice(1);if(!c2||!nv2(d))return`${num(d.nivel)||1}d${a}`;
+ const b=c2.dv.slice(1),n1=nv1(d),n2=nv2(d);return a===b?`${n1+n2}d${a}`:`${n1}d${a} + ${n2}d${b}`}
+function clsTxt(d){const c1=clsOf(d),c2=cls2Of(d),a=(c1?nPt(c1.nome):d.classe||'Classe')+(d.sub?' · '+d.sub:'');
+ if(!isMC(d)||!nv2(d))return a;return`${a} ${nv1(d)} + ${c2?nPt(c2.nome):d.classe2||'2ª classe'}${d.sub2?' · '+d.sub2:''} ${nv2(d)}`}
+function mcInfo(id){const d=D[id]||{};if(!isMC(d))return'';const c1=clsOf(d),c2=cls2Of(d),r=[];
+ r.push(`Nível total <b>${num(d.nivel)||1}</b> = ${esc(c1?nPt(c1.nome):d.classe||'1ª classe')} ${nv1(d)} + ${esc(c2?nPt(c2.nome):d.classe2||'2ª classe')} ${nv2(d)}.`);
+ if(nv2(d)>=(num(d.nivel)||1))r.push('<b>O nível total precisa ser maior que o nível na 2ª classe.</b>');
+ for(const c of[c1,c2]){const q=c&&reqMC(c,d);if(q)r.push(`${q.ok?'✓':'✗'} ${esc(nPt(c.nome))}: ${esc(q.txt)}`)}
+ if(c2&&MCPROF[c2.id])r.push(`Proficiências que a 2ª classe dá: ${esc(MCPROF[c2.id])}. Salvaguardas não mudam.`);
+ if(c1&&c1.conj&&c2&&c2.conj&&c1.conj.atributo!==c2.conj.atributo){const k=c2.conj.atributo,m=mod(d[k]),p=pb(d),nm=(ATR.find(x=>x[0]===k)||[,''])[1];r.push(`Magias de ${esc(nPt(c2.nome))} usam ${nm}: CD ${8+p+m}, ataque ${sg(p+m)}.`)}
+ return r.join('<br>')}
+function mcHtml(id,d){const e=esc(id);if(!isMC(d))return clsOf(d)?`<p class="row"><button class="btn s ghost" data-act="mcadd">+ Multiclasse (2ª classe)</button></p>`:'';
+ const c2=cls2Of(d);
+ return`<div class="box" style="margin-top:8px">${lb('Multiclasse','mc')}<div class="g3">
+  <div class="fld">${lb('2ª classe')}<select class="st" data-id="${e}" data-k="cls2" aria-label="Segunda classe"><option value="">Outra</option>${(CL||[]).filter(c=>(c.hab.length||c.conj)&&c.id!==d.cls).map(c=>`<option value="${esc(c.id)}"${d.cls2===c.id?' selected':''}>${esc(nPt(c.nome))}</option>`).join('')}</select>${c2?'':inp(id,'classe2',d,'Nome da classe','f')}</div>
+  <div class="fld">${lb('Subclasse')}<input class="f" data-id="${e}" data-k="sub2" value="${esc(d.sub2||'')}" list="dl-sub2-f" placeholder="${c2?esc(c2.subs[0]||''):''}" aria-label="Subclasse da 2ª classe"><datalist id="dl-sub2-f">${(c2?c2.subs:[]).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+  ${fld('Nível nela','nv2',id,'nv2',d,'1',NUM)}</div>
+  <p class="hint" data-live="mcinfo" data-id="${e}">${mcInfo(id)}</p>
+  <p class="row"><button class="btn s" data-act="mcsync">Atualizar espaços de magia e dados de vida</button><button class="btn s ghost" data-act="mcrm">Tirar 2ª classe</button></p>
+  <p class="hint">Para começar uma classe nova agora, use “Subir de nível”. Aqui é para quem já é multiclasse.</p></div>`}
 function habBase(e){if(e&&e.s){const h=HBI[e.s];if(h)return h}return null}
 function habTag(e,h){const k=e&&e.tp;if(k&&TIPOH[k])return[k,(h&&h.rec)||e.uso||''];if(h)return[h.tp,h.rec];return[e.tp||'pas',e.uso||'']}
 function habBadges(t,r){return`<span class="bd ${t==='pas'?'pas':t==='ataque'||t==='livre'||t==='min'?'longa':t}">${TIPOH[t]||'Passiva'}</span>`+(r?`<span class="bd ${/curto/i.test(r)?'dc':/longo/i.test(r)?'dl':'o'}">${esc(r)}</span>`:'')}
 function fhabHtml(id){const d=D[id]||{},arr=Array.isArray(d.hab)?d.hab:[];
  if(!arr.length)return`<p class="empty">Nenhuma habilidade ainda. ${clsOf(d)?'Use “Habilidades da classe”.':'Escolha a classe na ficha (página da esquerda) para trazer as habilidades.'}</p>`;
- const it=arr.map((e,i)=>({e,i,h:habBase(e)})).sort((a,b)=>num((a.h||a.e).nv)-num((b.h||b.e).nv));
- let lv=-1,o='';
- for(const{e,i,h}of it){const nv=num((h||e).nv);if(nv!==lv){lv=nv;o+=`<div class="lvh">${nv?'Nível '+nv:'Outras'}</div>`}
+ const mc=isMC(d)&&nv2(d)>0,ci=h=>!mc?0:!h?2:h.key.split('|')[0]===d.cls?0:1,cn=[clsOf(d)?nPt(clsOf(d).nome):'',cls2Of(d)?nPt(cls2Of(d).nome):'','Próprias'];
+ const it=arr.map((e,i)=>({e,i,h:habBase(e)})).sort((a,b)=>ci(a.h)-ci(b.h)||num((a.h||a.e).nv)-num((b.h||b.e).nv));
+ let lv='',o='';
+ for(const{e,i,h}of it){const nv=num((h||e).nv),g=ci(h)+'|'+nv;if(g!==lv){lv=g;o+=`<div class="lvh">${mc&&cn[ci(h)]?esc(cn[ci(h)])+' · ':''}${nv?'Nível '+nv:'Outras'}</div>`}
   const[t,r]=habTag(e,h),k=id+'|'+i,op=openH.has(k),nome=h?h.n:(e.n||'Habilidade sem nome');
   o+=`<div class="spc${op?' on':''}"><button class="sph" data-act="hx" data-v="${i}" aria-expanded="${op}"><b>${esc(nPt(nome))}</b> <small>${esc(nEn(nome))}${h&&h.sub?' · '+esc(h.sub):''}${h?'':' · própria'}</small><div class="bds">${habBadges(t,r)}</div></button>`;
   if(op){const sel=`<select class="st" data-id="${esc(id)}" data-arr="hab" data-i="${i}" data-f="tp" aria-label="Etiqueta">${[['',h?'Etiqueta automática':'Escolha'],...Object.entries(TIPOH)].map(([v,n])=>`<option value="${v}"${(e.tp||'')===v?' selected':''}>${n}</option>`).join('')}</select>`;
@@ -785,39 +828,59 @@ function fhabHtml(id){const d=D[id]||{},arr=Array.isArray(d.hab)?d.hab:[];
    <p class="row"><button class="btn s ghost" data-act="rm" data-arr="hab" data-v="${i}">Remover da ficha</button></p></div>`}
   o+='</div>'}
  return o}
-function addClassHabs(d,ate){const c=clsOf(d);if(!c)return[];const tem=new Set((d.hab||[]).map(e=>e&&e.s).filter(Boolean));
- return c.hab.filter(h=>h.nv<=ate&&subOk(d,h)&&!tem.has(h.key)).map(h=>({s:h.key}))}
+function addClassHabs(d){const tem=new Set((d.hab||[]).map(e=>e&&e.s).filter(Boolean)),out=[];
+ const L=[[clsOf(d),Math.min(NMAX,nv1(d)),d.sub]];if(cls2Of(d)&&nv2(d))L.push([cls2Of(d),nv2(d),d.sub2]);
+ for(const[c,n,sb]of L)if(c)c.hab.filter(h=>h.nv<=n&&subOk({sub:sb},h)&&!tem.has(h.key)).forEach(h=>out.push({s:h.key}));return out}
 function slotsHtml(id){const d=D[id]||{},e=esc(id);
- return[1,2,3].map(n=>`<div class="slot"><span class="lb" style="min-width:86px">${n}º círculo</span>${inp(id,'e'+n+'t',d,'0','f',NUM+` aria-label="Espaços de ${n}º círculo"`)}<div class="pips" data-live="pip" data-id="${e}" data-n="${n}">${pipsHtml(id,n)}</div></div>`).join('')}
-function pipsHtml(id,n){const d=D[id]||{},t=Math.min(9,num(d['e'+n+'t'])),u=num(d['e'+n+'u']);if(!t)return'<span class="hint">—</span>';return Array.from({length:t},(_,i)=>`<button class="pip${i<u?' on':''}" data-act="esp" data-n="${n}" data-v="${i}" aria-label="Espaço ${i+1} de ${n}º círculo"></button>`).join('')}
+ const pac=num(d.ept)>0||(isMC(d)&&slotsMC(d).p)?`<div class="slot"><span class="lb" style="min-width:86px">Pacto${num(d.epc)?' ('+num(d.epc)+'º)':''}</span>${inp(id,'ept',d,'0','f',NUM+' aria-label="Espaços de Magia de Pacto"')}<div class="pips" data-live="pip" data-id="${e}" data-n="p">${pipsHtml(id,'p')}</div></div><p class="hint">Pacto: espaços do Bruxo, voltam no descanso curto.</p>`:'';
+ return pac+[1,2,3].map(n=>`<div class="slot"><span class="lb" style="min-width:86px">${n}º círculo</span>${inp(id,'e'+n+'t',d,'0','f',NUM+` aria-label="Espaços de ${n}º círculo"`)}<div class="pips" data-live="pip" data-id="${e}" data-n="${n}">${pipsHtml(id,n)}</div></div>`).join('')}
+function pipsHtml(id,n){const d=D[id]||{},t=Math.min(9,num(d['e'+n+'t'])),u=num(d['e'+n+'u']);if(!t)return'<span class="hint">—</span>';return Array.from({length:t},(_,i)=>`<button class="pip${i<u?' on':''}" data-act="esp" data-n="${n}" data-v="${i}" aria-label="Espaço ${i+1}${n==='p'?' de Pacto':' de '+n+'º círculo'}"></button>`).join('')}
 function migr(d){if(d&&d.cat==='ficha'&&d.esp_t!=null&&d.e1t==null&&d.e2t==null&&d.e3t==null){const c=Math.min(3,Math.max(1,num(d.esp_c)||1));d['e'+c+'t']=num(d.esp_t);d['e'+c+'u']=num(d.esp_u)}return d}
 
 /* ---------- subir de nível ---------- */
-function lvlHtml(id){const d=D[id],c=clsOf(d),n=Math.max(1,num(d.nivel)||1),n2=n+1;
- if(!c)return`<h3>Subir de nível</h3><p>Escolha a classe na ficha para o livro mostrar o que muda.</p><p class="row" style="justify-content:flex-end"><button class="btn solid" data-close>Entendi</button></p>`;
- if(n>=NMAX)return`<h3>Nível ${n}</h3><p>Este livro está pronto até o nível ${NMAX}. Acima disso, edite a ficha à mão.</p><p class="row" style="justify-content:flex-end"><button class="btn solid" data-close>Entendi</button></p>`;
- const dv=num(c.dv.slice(1))||8,med=dv/2+1,con=mod(d.con),g=Math.max(1,med+con);
- const s1=slotsFor(d.cls,n),s2=slotsFor(d.cls,n2),rows=[];
- rows.push(['Pontos de vida',`+<input class="f wq" id="lvpv" inputmode="numeric" value="${g}" aria-label="PV ganhos"> <span class="hint">média do d${dv} (${med}) ${sg(con)} de Constituição. Se a mesa rola o dado, troque pelo resultado + CON.</span>`]);
- if(pb({nivel:n})!==pb({nivel:n2}))rows.push(['Bônus de proficiência',`${sg(pb({nivel:n}))} → <b>${sg(pb({nivel:n2}))}</b> (perícias, salvaguardas, ataques e magias sobem junto)`]);
- const sl=[1,2,3].filter(k=>s1[k]!==s2[k]).map(k=>`${k}º círculo: ${s1[k]||0} → <b>${s2[k]}</b>`);
- if(sl.length)rows.push(['Espaços de magia',sl.join('<br>')+(c.conj&&c.conj.tipo==='pacto'?'<br><span class="hint">Magia de Pacto: todos os espaços ficam no círculo mais alto.</span>':'')]);
- const ct=CONT[d.cls];
- if(ct){if(ct.tru&&ct.tru[n-1]!==ct.tru[n2-1])rows.push(['Truques',`${ct.tru[n-1]} → <b>${ct.tru[n2-1]}</b>: escolha mais um truque no Grimório`]);
-  if(ct.prep&&ct.prep[n-1]!==ct.prep[n2-1])rows.push(['Magias preparadas',`${ct.prep[n-1]} → <b>${ct.prep[n2-1]}</b>${s2[3]&&!s1[3]?': já pode escolher magias de 3º círculo':s2[2]&&!s1[2]?': já pode escolher magias de 2º círculo':''}`]);
-  if(ct.inv&&ct.inv[n-1]!==ct.inv[n2-1])rows.push(['Invocações Místicas',`${ct.inv[n-1]} → <b>${ct.inv[n2-1]}</b>`])}
- if(n2===3)rows.push(['Subclasse',`<input class="f" id="lvsub" list="dl-subs" value="${esc(d.sub||'')}" placeholder="${esc(c.subs[0]||'Nome da subclasse')}" aria-label="Subclasse"><datalist id="dl-subs">${c.subs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><span class="hint">Escolha agora. Do SRD: ${esc(c.subs.join(', ')||'nenhuma')}. Outra subclasse: escreva o nome e anote as habilidades como próprias.</span>`]);
- const novas=c.hab.filter(h=>h.nv===n2&&!h.sub);
- if(novas.length)rows.push(['Habilidades novas',novas.map(h=>`${esc(nPt(h.n))} ${habBadges(h.tp,h.rec)}`).join('<br>')]);
- if(n2>=3)rows.push(['Da subclasse',`<span class="hint">As habilidades da subclasse do nível ${n2} entram sozinhas se ela for do SRD.</span>`]);
- return`<h3>Nível ${n} → ${n2}</h3><p class="hint">${esc(nPt(c.nome))}. Confira com o Mestre e toque em Subir.</p><table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table>
- <p class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancelar</button><button class="btn solid" data-act="lvlok">Subir para o nível ${n2}</button></p>`}
-function lvlOk(id){const d=D[id],c=clsOf(d);if(!c)return;const n=Math.max(1,num(d.nivel)||1),n2=Math.min(NMAX,n+1),g=Math.max(1,num(($('#lvpv')||{}).value));
- const p={nivel:n2,pvmax:num(d.pvmax)+g,pv:num(d.pv)+g,dv:`${n2}d${c.dv.slice(1)}`};
- const sb=$('#lvsub');if(sb&&sb.value.trim())p.sub=sb.value.trim();
- const s2=slotsFor(d.cls,n2);if(c.conj)[1,2,3].forEach(k=>{p['e'+k+'t']=s2[k]||'';p['e'+k+'u']=Math.min(num(d['e'+k+'u']),s2[k]||0)});
- const tmp={...d,...p};p.hab=[...(d.hab||[]),...addClassHabs(tmp,n2)];
- put(id,p);$('#lvl').close();render();toast('Subiu de nível',n2,`+${g} PV${p.hab.length>(d.hab||[]).length?' · habilidades novas na aba Habilidades':''}`)}
+let LV={k:'1',nova:''};
+function lvlFim(t,b){return`<h3>${t}</h3><p>${b}</p><p class="row" style="justify-content:flex-end"><button class="btn solid" data-close>Entendi</button></p>`}
+function lvlAlvo(d){const k=LV.k;if(k==='2'&&cls2Of(d)&&nv2(d))return{c:cls2Of(d),n:nv2(d),sk:'sub2'};if(k==='novo')return{c:CLI[LV.nova]||null,n:0,sk:'sub2',novo:1};return{c:clsOf(d),n:nv1(d),sk:'sub'}}
+function lvlDepois(d){const a=lvlAlvo(d),n2=(num(d.nivel)||1)+1,p={nivel:n2};
+ if(LV.k==='2')p.nv2=nv2(d)+1;if(a.novo&&a.c){p.cls2=a.c.id;p.classe2=nPt(a.c.nome);p.nv2=1;p.mc=1;p.sub2=''}
+ const t={...d,...p};p.dv=dvStr(t);return{p,t}}
+function lvlHtml(id){const d=D[id],n=Math.max(1,num(d.nivel)||1),n2=n+1;
+ if(!clsOf(d))return lvlFim('Subir de nível','Escolha a classe na ficha para o livro mostrar o que muda.');
+ if(n>=NMAX)return lvlFim('Nível '+n,`Este livro está pronto até o nível ${NMAX} (total). Acima disso, edite a ficha à mão.`);
+ if(LV.k==='2'&&!(cls2Of(d)&&nv2(d)))LV.k='1';if(LV.k==='novo'&&isMC(d)&&nv2(d))LV.k='1';
+ const c1=clsOf(d),c2=cls2Of(d),mc=!!(c2&&nv2(d)),rows=[];
+ const op=(k,t)=>`<label class="row" style="min-height:40px"><input type="radio" name="lvk" class="ck" data-lvk="${k}"${LV.k===k?' checked':''}> ${t}</label>`;
+ let esc1=op('1',`${esc(nPt(c1.nome))} ${nv1(d)} → <b>${nv1(d)+1}</b>`);
+ if(mc)esc1+=op('2',`${esc(nPt(c2.nome))} ${nv2(d)} → <b>${nv2(d)+1}</b>`);
+ else if(!(isMC(d)&&nv2(d)))esc1+=op('novo',`Começar outra classe (multiclasse)${LV.k==='novo'?` <select class="st" id="lvnova" aria-label="Nova classe"><option value="">Escolha…</option>${(CL||[]).filter(c=>c.hab.length&&c.id!==d.cls).map(c=>`<option value="${esc(c.id)}"${LV.nova===c.id?' selected':''}>${esc(nPt(c.nome))}</option>`).join('')}</select>`:''}`);
+ rows.push(['Subir em',esc1]);
+ const a=lvlAlvo(d),c=a.c,botao=c?`<button class="btn solid" data-act="lvlok">Subir para o nível ${n2}</button>`:'';
+ if(c){const cn=a.n,cn2=cn+1;
+  if(a.novo){const q1=reqMC(c1,d),q2=reqMC(c,d);rows.push(['Requisito',[q1,q2].map((q,i)=>q?`${q.ok?'✓':'✗'} ${esc(nPt((i?c:c1).nome))}: ${esc(q.txt)}`:'').filter(Boolean).join('<br>')+((q1&&!q1.ok)||(q2&&!q2.ok)?'<br><b>Pela regra, ainda não pode. Combine com o Mestre.</b>':'')]);
+   rows.push(['Ganha',`${esc(MCPROF[c.id]||'confira com o Mestre')}. Não ganha as salvaguardas da classe nova.`])}
+  const dv=num(c.dv.slice(1))||8,med=dv/2+1,con=mod(d.con),g=Math.max(1,med+con);
+  rows.push(['Pontos de vida',`+<input class="f wq" id="lvpv" inputmode="numeric" value="${g}" aria-label="PV ganhos"> <span class="hint">média do d${dv} (${med}) ${sg(con)} de Constituição. Se a mesa rola o dado, troque pelo resultado + CON.</span>`]);
+  if(pb({nivel:n})!==pb({nivel:n2}))rows.push(['Bônus de proficiência',`${sg(pb({nivel:n}))} → <b>${sg(pb({nivel:n2}))}</b> (perícias, salvaguardas, ataques e magias sobem junto)`]);
+  const{t}=lvlDepois(d),r1=slotsMC(d),r2=slotsMC(t);if(!r1.p&&!mc&&c1.conj&&c1.conj.tipo==='pacto'&&r2.p){const[q,cc]=PACTO[Math.min(NMAX,nv1(d))];r1.o={1:0,2:0,3:0};r1.p={q,c:cc}}
+  const sl=[1,2,3].filter(k=>(r1.o[k]||0)!==(r2.o[k]||0)).map(k=>`${k}º círculo: ${r1.o[k]||0} → <b>${r2.o[k]||0}</b>`);
+  if(r2.p&&(!r1.p||r1.p.q!==r2.p.q||r1.p.c!==r2.p.c))sl.push(`Pacto: ${r1.p?r1.p.q+' de '+r1.p.c+'º':'0'} → <b>${r2.p.q} de ${r2.p.c}º</b>`);
+  if(sl.length)rows.push(['Espaços de magia',sl.join('<br>')+(isMC(t)&&nv2(t)&&cls2Of(t)&&cls2Of(t).conj&&c1.conj&&c1.conj.tipo!=='pacto'&&cls2Of(t).conj.tipo!=='pacto'?'<br><span class="hint">Duas classes conjuradoras: os espaços somam pela tabela de multiclasse.</span>':'')]);
+  const ct=CONT[c.id],ant=(arr)=>cn?arr[cn-1]:0;
+  if(ct){if(ct.tru&&ant(ct.tru)!==ct.tru[cn2-1])rows.push(['Truques',`${ant(ct.tru)} → <b>${ct.tru[cn2-1]}</b>: escolha no Grimório`]);
+   if(ct.prep&&ant(ct.prep)!==ct.prep[cn2-1])rows.push(['Magias preparadas',`${ant(ct.prep)} → <b>${ct.prep[cn2-1]}</b> de ${esc(nPt(c.nome))}`]);
+   if(ct.inv&&ant(ct.inv)!==ct.inv[cn2-1])rows.push(['Invocações Místicas',`${ant(ct.inv)} → <b>${ct.inv[cn2-1]}</b>`])}
+  if(cn2===3)rows.push(['Subclasse',`<input class="f" id="lvsub" list="dl-subs" value="${esc(d[a.sk]||'')}" placeholder="${esc(c.subs[0]||'Nome da subclasse')}" aria-label="Subclasse"><datalist id="dl-subs">${c.subs.map(x=>`<option value="${esc(x)}">`).join('')}</datalist><span class="hint">Escolha agora. Do SRD: ${esc(c.subs.join(', ')||'nenhuma')}. Outra subclasse: escreva o nome e anote as habilidades como próprias.</span>`]);
+  const novas=c.hab.filter(h=>h.nv===cn2&&!h.sub);
+  if(novas.length)rows.push(['Habilidades novas',novas.map(h=>`${esc(nPt(h.n))} ${habBadges(h.tp,h.rec)}`).join('<br>')]);
+  if(cn2>=3)rows.push(['Da subclasse',`<span class="hint">As habilidades da subclasse do nível ${cn2} entram sozinhas se ela for do SRD.</span>`])}
+ return`<h3>Nível ${n} → ${n2}</h3><p class="hint">Confira com o Mestre e toque em Subir.</p><table>${rows.map(([x,y])=>`<tr><td>${x}</td><td>${y}</td></tr>`).join('')}</table>
+ <p class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancelar</button>${botao}</p>`}
+function lvlOk(id){const d=D[id];if(!clsOf(d))return;const a=lvlAlvo(d);if(!a.c)return;if((num(d.nivel)||1)>=NMAX)return;
+ const g=Math.max(1,num(($('#lvpv')||{}).value)),{p}=lvlDepois(d);p.pvmax=num(d.pvmax)+g;p.pv=num(d.pv)+g;
+ const sb=$('#lvsub');if(sb&&sb.value.trim())p[a.sk]=sb.value.trim();
+ const t={...d,...p};if((clsOf(t)&&clsOf(t).conj)||(cls2Of(t)&&cls2Of(t).conj))Object.assign(p,slotPatch(t));
+ p.hab=[...(d.hab||[]),...addClassHabs({...d,...p})];
+ put(id,p);$('#lvl').close();LV={k:'1',nova:''};render();toast('Subiu de nível',p.nivel,`+${g} PV · ${a.novo?'agora '+nPt(a.c.nome)+' 1':nPt(a.c.nome)+' '+(a.n+1)}${p.hab.length>(d.hab||[]).length?' · habilidades novas':''}`)}
 
 /* ---------- armas, armaduras e itens ---------- */
 const PROPN={acuidade:'Acuidade',leve:'Leve',pesada:'Pesada',duasMaos:'Duas mãos',versatil:'Versátil',municao:'Munição',arremesso:'Arremesso',alcance:'Alcance',recarga:'Recarga'};
@@ -826,7 +889,7 @@ function wOf(e){const b=e&&e.s?ITI[e.s]:null;
  if(b&&b.cat==='arma'){const a=b.arma||{};return{n:b.nome,dado:a.dado||'1d4',tipo:String(b.tipoDano||'').toLowerCase(),props:a.propriedades||[],dist:!!a.distancia,categoria:a.categoria,vers:a.versatil,mae:a.maestria,b,atr:e.atr,pf:e.pf}}
  if(e&&e.own==='arma')return{n:e.n||'Arma sem nome',dado:e.dado||'1d4',tipo:e.tipo||'',props:e.ac?['acuidade']:[],dist:!!e.dist,categoria:'simples',atr:e.atr,pf:e.pf,own:1};
  return null}
-function profDef(d,w){if(w.own||!d.cls)return true;if(w.categoria==='simples')return true;if(MARC.includes(d.cls))return true;
+function profDef(d,w){if(w.own||!d.cls)return true;if(w.categoria==='simples')return true;if(MARC.includes(d.cls))return true;if(d.cls2&&nv2(d)&&MARC.includes(d.cls2))return true;
  if(d.cls==='srd-rogue')return w.props.includes('acuidade')||w.props.includes('leve');if(d.cls==='srd-monk')return w.props.includes('leve');return false}
 function wCalc(d,w){const mf=mod(d.for),mdx=mod(d.des);let m;
  if(w.atr==='for')m=mf;else if(w.atr==='des')m=mdx;else if(w.props.includes('acuidade'))m=Math.max(mf,mdx);else m=w.dist?mdx:mf;
@@ -889,7 +952,7 @@ function fromF2(j){const f=j.campos||{},cid=F2C[f.classe]||'',c=CLI[cid],n=Math.
   especie:f.especie||'',antecedente:f.ante||'',alinhamento:f.alin||'',ca:num(f.ca)||10,desloc:f.desl||'9 m',pvmax:num(f.pvmax)||'',pv:f.pv===''||f.pv==null?num(f.pvmax):num(f.pv),pvtemp:num(f.pvt)||'',
   conj:(c&&c.conj&&c.conj.atributo)||'car',idiomas:f.prof||'',equip:f.equip||'',tracos:f.tracos||'',ideais:f.ideais||'',vinculos:f.vinculos||'',fraquezas:f.fraquezas||'',historia:f.hist||'',notas:f.notas||'',carac:f.feats||''};
  if(c)d.dv=`${n}d${c.dv.slice(1)}`;
- if(f.classe2&&num(f.nivel2)>0)d.carac=(d.carac?d.carac+'\n':'')+`Multiclasse: ${f.classe2} nível ${num(f.nivel2)}`;
+ if(f.classe2&&num(f.nivel2)>0){const c2=CLI[F2C[f.classe2]||''],m2=num(f.nivel2);d.mc=1;d.nv2=m2;d.nivel=Math.min(20,n+m2);d.sub2=f.sub2||'';if(c2&&c2.id!==d.cls){d.cls2=c2.id;d.classe2=nPt(c2.nome)}else d.classe2=String(f.classe2);d.dv=dvStr(d)}
  ['pc','pp','pe','po','pl'].forEach(k=>{if(num(f[k]))d['m_'+k]=num(f[k])});
  ATR.forEach(([k])=>{d[k]=num((j.attrs||{})[k])||10;if((j.saves||{})[k])d['sv_'+k]=true});
  for(const[nome,v]of Object.entries(j.skills||{})){const sk=SK.find(x=>nrm(x[1])===nrm(nome));if(sk&&num(v)>0){d['p_'+sk[0]]=true;if(num(v)>=2)d['e_'+sk[0]]=true}}
@@ -897,9 +960,9 @@ function fromF2(j){const f=j.campos||{},cid=F2C[f.classe]||'',c=CLI[cid],n=Math.
  const TM={'ação bônus':'1 Ação Bônus','acao bonus':'1 Ação Bônus','ação':'1 Ação','acao':'1 Ação','reação':'1 Reação','reacao':'1 Reação'};
  d.mag=(j.magias||[]).filter(m=>m&&m.pt).map(m=>{const hit=SP&&SP.find(s=>nrm(nPt(s.nome))===nrm(m.pt)||(m.en&&nrm(nEn(s.nome))===nrm(m.en)));
   if(hit)return{s:hit.id};return{n:m.en?`${m.pt} (${m.en})`:m.pt,nivel:num(m.c),tempo:TM[nrm(m.t)]||TM[String(m.t||'').toLowerCase()]||'',conc:!!m.conc,rit:!!m.rit,desc:m.ef||''}});
- const s=slotsFor(cid,n);if(c&&c.conj)[1,2,3].forEach(k=>{if(s[k])d['e'+k+'t']=s[k]});
- const g=j.gastos||{};[1,2,3].forEach(k=>{if(num(g['c'+k]))d['e'+k+'u']=num(g['c'+k])});if(num(g.pacto)&&c&&c.conj&&c.conj.tipo==='pacto'){const pc=PACTO[Math.min(5,n)][1];d['e'+pc+'u']=num(g.pacto)}
- d.hab=addClassHabs(d,Math.min(NMAX,n));
+ Object.assign(d,slotPatch(d));
+ const g=j.gastos||{};[1,2,3].forEach(k=>{if(num(g['c'+k]))d['e'+k+'u']=num(g['c'+k])});if(num(g.pacto)){if(num(d.ept))d.epu=Math.min(num(g.pacto),num(d.ept));else if(c&&c.conj&&c.conj.tipo==='pacto'){const pc=PACTO[Math.min(5,n)][1];d['e'+pc+'u']=num(g.pacto)}}
+ d.hab=addClassHabs(d);
  return d}
 
 /* ---------- grimório ---------- */
@@ -929,7 +992,7 @@ function grimDet(s){const fs=sorted('ficha');const alvo=fs.find(x=>x.id===st.alv
  <p class="row" style="justify-content:flex-end"><button class="btn s ghost" data-act="gsel" data-v="${esc(s.id)}">Fechar ▴</button></p>`}
 
 /* ---------- render ---------- */
-const LIVE={sugn:el=>sugNote(el.dataset.id),mesa:mesaHtml,alist:alistHtml,pip:el=>pipsHtml(el.dataset.id,el.dataset.n),fhab:el=>fhabHtml(el.dataset.id),farm:el=>farmHtml(el.dataset.id),fitm:el=>fitmHtml(el.dataset.id),catk:el=>catkHtml(el.dataset.id),glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
+const LIVE={sugn:el=>sugNote(el.dataset.id),mesa:mesaHtml,alist:alistHtml,pip:el=>pipsHtml(el.dataset.id,el.dataset.n),fhab:el=>fhabHtml(el.dataset.id),mcinfo:el=>mcInfo(el.dataset.id),farm:el=>farmHtml(el.dataset.id),fitm:el=>fitmHtml(el.dataset.id),catk:el=>catkHtml(el.dataset.id),glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
 function liveUpd(only){const a=document.activeElement;$$('[data-live]').forEach(el=>{const k=el.dataset.live;if(only&&k!==only)return;if(a&&a!==document.body&&el.contains(a)&&a.matches('input,textarea,select'))return;const h=LIVE[k](el);if(el._h!==h){el.innerHTML=h;el._h=h}});if(!canW)roMode();fillNames()}
 function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function pick(){const c=st.cat;let sel=st.sel[c]||null;if(sel&&!D[sel])sel=null;if(c==='ficha'&&!sel){const f=sorted('ficha')[0];sel=f?f.id:null}return sel}
@@ -962,18 +1025,21 @@ document.addEventListener('input',ev=>{const t=ev.target;
  if(t.id==='sq'){st.gf.q=t.value;saveSt();liveUpd('glist');return}
  if(t.tagName==='TEXTAREA')fit(t);
  if(t.dataset.k&&t.type!=='checkbox'&&t.tagName!=='SELECT'){const id=t.dataset.id,k=t.dataset.k,v='n' in t.dataset?(t.value.trim()===''?'':num(t.value)):t.value;
-  setLocal(id,{[k]:v});patchComputed();if(/^e\dt$/.test(k))liveUpd('pip');if(k==='for'||k==='des'||k==='nivel')liveUpd();if(id==='_meta'&&k==='nome')$('#campName').textContent=v;deb(id+k,()=>put(id,{[k]:v}))}
+  setLocal(id,{[k]:v});patchComputed();if(/^e[\dp]t$/.test(k))liveUpd('pip');if(k==='for'||k==='des'||k==='nivel'||k==='nv2'||ATRK[(ATR.find(x=>x[0]===k)||[,''])[1].toLowerCase()])liveUpd();if(id==='_meta'&&k==='nome')$('#campName').textContent=v;deb(id+k,()=>put(id,{[k]:v}))}
  else if(t.dataset.arr){const id=t.dataset.id,k=t.dataset.arr,i=+t.dataset.i;const a=JSON.parse(JSON.stringify((D[id]||{})[k]||[]));const f=t.dataset.f;const v=t.type==='checkbox'?t.checked:f==='nivel'||f==='q'||f==='nv'?num(t.value):f==='pf'?(t.value==='s'?true:t.value==='n'?false:''):t.value;a[i]={...(a[i]||{}),[f]:v};if(f==='pf'&&v==='')delete a[i].pf;setLocal(id,{[k]:a});deb(id+k,()=>put(id,{[k]:(D[id]||{})[k]}));if(t.tagName==='SELECT'||t.type==='checkbox'){t.blur();liveUpd()}}});
 document.addEventListener('focusout',()=>setTimeout(()=>{if(st.cat==='ficha')liveUpd()},0));
 document.addEventListener('change',ev=>{const t=ev.target;
  if(t.dataset.aba){t.checked?oc.delete(t.dataset.aba):oc.add(t.dataset.aba);try{localStorage.setItem('livro-abas-ocultas',JSON.stringify([...oc]))}catch(e){}drawTabs();liveUpd('cnt');return}
+ if(t.dataset.lvk||t.id==='lvnova'){if(t.dataset.lvk)LV.k=t.dataset.lvk;else LV.nova=t.value;if(cur)$('#lvlb').innerHTML=lvlHtml(cur);return}
  if(t.id==='scl'){st.gf.cl=t.value;saveSt();liveUpd('glist');return}
  if(t.id==='alvo'){st.alvo=t.value;saveSt();t.blur();liveUpd('glist');liveUpd('alist');return}
  if(t.dataset.k==='cls'){const c=CLI[t.value],id=t.dataset.id,d=D[id],p={cls:t.value};if(c){p.classe=nPt(c.nome);if(c.conj)p.conj=c.conj.atributo;if(c.conj&&![1,2,3].some(k=>num(d['e'+k+'t']))){const s=slotsFor(t.value,d.nivel);[1,2,3].forEach(k=>{if(s[k])p['e'+k+'t']=s[k]})}}put(id,p);render();return}
+ if(t.dataset.k==='cls2'){const c=CLI[t.value],id=t.dataset.id,d=D[id],p={cls2:t.value,mc:1};if(c)p.classe2=nPt(c.nome);if(!num(d.nv2))p.nv2=1;if((num(d.nivel)||1)<=num(p.nv2||d.nv2))p.nivel=num(p.nv2||d.nv2)+1;
+  const tt={...d,...p};p.dv=dvStr(tt);if(c&&c.conj||clsOf(d)&&clsOf(d).conj)Object.assign(p,slotPatch(tt));put(id,p);render();if(p.nivel)toast('Nível total',p.nivel,'Ajustado para caber as duas classes');return}
  if(!t.dataset.k)return;
  if(t.type==='checkbox'){put(t.dataset.id,{[t.dataset.k]:t.checked});patchComputed()}
  else if(t.tagName==='SELECT'){put(t.dataset.id,{[t.dataset.k]:t.value});patchComputed();liveUpd()}
- if(t.dataset.k==='sub')liveUpd()});
+ if(t.dataset.k==='sub'||t.dataset.k==='sub2')liveUpd()});
 document.addEventListener('keydown',ev=>{const h=ev.target.closest&&ev.target.closest('[data-h]');if(h&&(ev.key==='Enter'||ev.key===' ')){ev.preventDefault();help(h.dataset.h)}});
 document.addEventListener('click',ev=>{const t=ev.target;
  if(t.closest('[data-close]')){t.closest('dialog').close();return}
@@ -1030,14 +1096,17 @@ function act(a,v,el){const id=cur;
  if(a==='noimg'){put(v,{img:''});liveUpd('img');liveUpd('chips');return}
  if(!id||!D[id])return;const d=D[id];
  if(a==='skc'){const s0=d['e_'+v]?2:d['p_'+v]?1:0,s1=(s0+1)%3;put(id,{['p_'+v]:s1>=1,['e_'+v]:s1===2});el.className='ck3'+(s1===2?' e':s1===1?' p':'');patchComputed();return}
- if(a==='lvlup'){$('#lvlb').innerHTML=lvlHtml(id);$('#lvl').showModal();return}
+ if(a==='lvlup'){LV={k:'1',nova:''};$('#lvlb').innerHTML=lvlHtml(id);$('#lvl').showModal();return}
  if(a==='hx'){const k=id+'|'+v;openH.has(k)?openH.delete(k):openH.add(k);document.activeElement.blur();liveUpd('fhab');return}
  if(a==='ix'){const k=id+'|'+v;openI.has(k)?openI.delete(k):openI.add(k);document.activeElement.blur();liveUpd('farm');liveUpd('fitm');return}
- if(a==='addcls'){const n=addClassHabs(d,Math.min(NMAX,num(d.nivel)||1));if(!n.length)return toast('Nada novo','0','A ficha já tem as habilidades até o nível '+(num(d.nivel)||1));put(id,{hab:[...(d.hab||[]),...n]});liveUpd('fhab');return toast('Adicionadas',n.length,'habilidades da classe')}
+ if(a==='addcls'){const n=addClassHabs(d);if(!n.length)return toast('Nada novo','0','A ficha já tem as habilidades até o nível '+(num(d.nivel)||1));put(id,{hab:[...(d.hab||[]),...n]});liveUpd('fhab');return toast('Adicionadas',n.length,'habilidades da classe')}
  if(a==='addownh'){const arr=[...(Array.isArray(d.hab)?d.hab:[]),{n:'',nv:num(d.nivel)||1,tp:'',desc:''}];put(id,{hab:arr});openH.add(id+'|'+(arr.length-1));document.activeElement.blur();liveUpd('fhab');const ins=$$('[data-arr="hab"][data-f="n"]');ins.length&&ins[ins.length-1].focus();return}
  if(a==='addowni'){const arr=[...(Array.isArray(d.inv)?d.inv:[]),v==='arma'?{own:'arma',n:'',dado:'1d6',tipo:'',q:1}:{own:'item',n:'',q:1}];put(id,{inv:arr});openI.add(id+'|'+(arr.length-1));document.activeElement.blur();liveUpd('farm');liveUpd('fitm');const ins=$$('[data-arr="inv"][data-f="n"]');ins.length&&ins[ins.length-1].focus();return}
  if(a==='useca'){put(id,{ca:caCalc(d)});return toast('CA atualizada',caCalc(d),'')}
- if(a==='autoslot'){const s=slotsFor(d.cls,d.nivel),p={};[1,2,3].forEach(k=>{p['e'+k+'t']=s[k]||'';p['e'+k+'u']=Math.min(num(d['e'+k+'u']),s[k]||0)});put(id,p);render();return}
+ if(a==='autoslot'){put(id,slotPatch(d));render();return}
+ if(a==='mcadd'){put(id,{mc:1});render();return}
+ if(a==='mcrm'){if(el.dataset.ok){const p={mc:'',cls2:'',classe2:'',sub2:'',nv2:''};const t={...d,...p};p.dv=dvStr(t);Object.assign(p,slotPatch(t));put(id,p);render();return toast('2ª classe removida',clsOf(d)?nPt(clsOf(d).nome):'','As habilidades dela continuam na lista; apague as que não usa')}el.dataset.ok=1;el.textContent='Confirmar: tirar a 2ª classe';return}
+ if(a==='mcsync'){const p={dv:dvStr(d),...slotPatch(d)};put(id,p);render();return toast('Atualizado',p.dv,'Espaços de magia e dados de vida pela regra de multiclasse')}
  if(a==='addown'){const arr=[...(Array.isArray(d.mag)?d.mag:[]),{n:'',nivel:0,tempo:'1 Ação',desc:''}];put(id,{mag:arr});openSp.add(id+'|mag:'+(arr.length-1));document.activeElement.blur();liveUpd('fmag');const ins=$$('[data-arr="mag"][data-f="n"]');ins.length&&ins[ins.length-1].focus();return}
  if(a==='add'){const arr=[...(d[v]||[]),{}];put(id,{[v]:arr});document.activeElement.blur();liveUpd(v);const ins=$$(`[data-arr="${v}"][data-f="n"]`);ins.length&&ins[ins.length-1].focus();return}
  if(a==='rm'){const k=el.dataset.arr,arr=[...(d[k]||[])];arr.splice(+v,1);put(id,{[k]:arr});document.activeElement.blur();(k==='hab'?openH:k==='inv'?openI:openSp).clear();liveUpd();return}
@@ -1048,7 +1117,7 @@ function act(a,v,el){const id=cur;
   $('#dmg').value='';refresh();return}
  if(a==='ms'||a==='mf'){const cnt=num(d[a]);put(id,{[a]:cnt===+v+1?+v:+v+1});liveUpd('morte');return}
  if(a==='esp'){const n=el.dataset.n,u=num(d['e'+n+'u']);put(id,{['e'+n+'u']:u===+v+1?+v:+v+1});liveUpd('pip');return}
- if(a==='rest'){put(id,{e1u:0,e2u:0,e3u:0});liveUpd('pip');return}
+ if(a==='rest'){put(id,{e1u:0,e2u:0,e3u:0,epu:0});liveUpd('pip');return}
 }
 $('#file').addEventListener('change',async ev=>{const f=ev.target.files[0],id=imgTarget;ev.target.value='';if(!f||!id)return;
  try{const u=await shrink(f);if(!okImg(u))throw 0;put(id,{img:u});liveUpd('img');liveUpd('chips')}catch(e){note('Não consegui usar essa imagem. Tente uma foto JPG ou PNG.')}});
