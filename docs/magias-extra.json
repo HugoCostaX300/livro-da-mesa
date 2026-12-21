@@ -1,0 +1,6 @@
+[
+ {"id":"extra-toll-the-dead","nome":"Badalar Fúnebre (Toll the Dead)","nivel":0,"escola":"Necromancia","tempo":"1 Ação","alcance":"18 m","componentes":"V, S","duracao":"Instantânea","classes":["Bruxo","Clérigo","Mago"],
+  "descricao":"Você aponta para uma criatura que consiga ver dentro do alcance e um sino fúnebre soa perto dela.\nO alvo faz uma salvaguarda de Sabedoria. Se falhar, sofre 1d8 de dano Necrótico. Se o alvo já estiver ferido (com menos PV que o máximo), o dado vira 1d12.\n**Melhora com o nível.** O dano ganha um dado a mais nos níveis 5 (2d8 ou 2d12), 11 (3d8 ou 3d12) e 17 (4d8 ou 4d12).\n_Magia do Livro do Jogador 2024, fora do SRD: texto resumido pelo Livro da Mesa._"},
+ {"id":"extra-word-of-radiance","nome":"Palavra de Radiância (Word of Radiance)","nivel":0,"escola":"Evocação","tempo":"1 Ação","alcance":"Pessoal (1,5 m ao redor)","componentes":"V, M (um símbolo de sol)","duracao":"Instantânea","classes":["Clérigo"],
+  "descricao":"Você diz uma palavra divina e uma luz forte explode ao seu redor.\nCada criatura que você escolher a até 1,5 m de você (e que você consiga ver) faz uma salvaguarda de Constituição. Quem falhar sofre 1d6 de dano Radiante.\n**Melhora com o nível.** O dano sobe para 2d6 no nível 5, 3d6 no 11 e 4d6 no 17.\n_Magia do Livro do Jogador 2024, fora do SRD: texto resumido pelo Livro da Mesa._"}
+]
