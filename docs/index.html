@@ -35,7 +35,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
 #note span{display:inline-block;background:rgba(0,0,0,.35);border:1px solid rgba(251,231,198,.3);border-radius:10px;padding:6px 12px}
 </style>
 <div class="sky" aria-hidden="true"><i class="em" style="left:8%;animation-duration:13s"></i><i class="em" style="left:22%;animation-duration:9s;animation-delay:3s"></i><i class="em" style="left:41%;animation-duration:15s;animation-delay:6s"></i><i class="em" style="left:57%;animation-duration:11s;animation-delay:1s"></i><i class="em" style="left:73%;animation-duration:14s;animation-delay:4s"></i><i class="em" style="left:88%;animation-duration:10s;animation-delay:7s"></i></div>
-<header class="top"><h1>Livro da Mesa</h1><span class="camp" id="campName"></span><span class="sync" id="sync">Abrindo o livro…</span></header>
+<header class="top"><h1>Livro da Mesa</h1><span class="camp" id="campName"></span><span class="sync" id="sync">Abrindo o livro…</span><button class="btn s solid hide" id="sugbtn" data-act="versug" style="background:#fbe7c6;color:var(--red);border-color:#fbe7c6"></button></header>
 <div id="note" role="status"></div>
 
 <style>
@@ -236,10 +236,13 @@ dialog::backdrop{background:rgba(10,3,2,.6)}
 <div id="toast" role="status" aria-live="polite"><b id="tl"></b><big id="tv"></big><small id="ts"></small></div>
 <dialog id="hd"><div class="card"><h3 id="ht"></h3><div id="hb"></div><p class="row" style="justify-content:flex-end"><button class="btn solid" data-close>Entendi</button></p></div></dialog>
 <input type="file" id="file" accept="image/*" class="hide">
+<dialog id="sugd"><div class="card" id="sugb"></div></dialog>
 <dialog id="lvl"><div class="card lvl" id="lvlb"></div></dialog>
 <input type="file" id="ifile" accept="application/json,.json" class="hide">
 <dialog id="imp"><div class="card"><h3>Importar arquivo</h3><p id="impinfo"></p>
 <p><b>Juntar</b> mantém o que você tem e traz o que é novo ou mais recente no arquivo. É o jeito certo de receber a ficha ou as anotações de um amigo.</p>
+<label class="row" id="impfw" style="min-height:44px"><input type="checkbox" class="ck" id="impfichas"> Importar também as fichas (<span id="impfn"></span>). Deixe desmarcado para não criar cópias de fichas que já existem.</label>
+<label class="row" id="impmw" style="min-height:44px"><input type="checkbox" class="ck" id="impmesa" checked> Pôr as páginas direto na mesa (todos veem)</label>
 <p class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Cancelar</button><button class="btn" data-act="imp-sub">Substituir tudo</button><button class="btn solid" data-act="imp-junta">Juntar</button></p></div></dialog>
 
 <script>
@@ -341,7 +344,7 @@ const num=v=>{const n=parseInt(String(v).replace('−','-'),10);return isNaN(n)?
 const mod=v=>Math.floor(((v===''||v==null)?0:num(v)-10)/2);
 const sg=n=>(n>=0?'+':'')+n;
 const pb=d=>2+Math.floor((Math.max(1,Math.min(20,num(d.nivel)||1))-1)/4);
-const getDoc=id=>id==='_meta'?meta:D[id];
+const getDoc=id=>id==='_meta'?metaDoc():String(id).startsWith('sg_')?draftDe(String(id).slice(3)):D[id];
 const ago=t=>{if(!t)return'';const s=(Date.now()-t)/1000;if(s<60)return'agora';if(s<3600)return'há '+Math.round(s/60)+' min';if(s<86400)return'há '+Math.round(s/3600)+' h';const d=Math.round(s/86400);return d<30?'há '+d+(d>1?' dias':' dia'):new Date(t).toLocaleDateString('pt-BR')};
 const rid=()=>'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -359,14 +362,14 @@ function sorted(c){const a=byCat(c);
 /* ---------- armazenamento (só neste aparelho) ---------- */
 const LSK='livro-rpg-v1';let X={},eu='';
 try{eu=localStorage.getItem('livro-eu')||''}catch(e){}
-function setLocal(id,patch){if(id==='_meta')meta={...meta,...patch};else{D[id]={...(D[id]||{}),...patch};if(D[id]._room){(pend[id]||(pend[id]=new Set));for(const k in patch)pend[id].add(k)}}}
+function setLocal(id,patch){if(String(id).startsWith('sg_')){const k=String(id).slice(3);DR[k]={...draftDe(k),...patch};return}id=capaId(id);if(id==='_meta')meta={...meta,...patch};else{D[id]={...(D[id]||{}),...patch};if(D[id]._room){(pend[id]||(pend[id]=new Set));for(const k in patch)pend[id].add(k)}}}
 const soLocal=()=>Object.fromEntries(Object.entries(D).filter(([,d])=>d&&!d._room));
 const limpa=d=>Object.fromEntries(Object.entries(d||{}).filter(([k])=>k[0]!=='_'));
 let cheio=false;
 function saveLocal(){try{localStorage.setItem(LSK,JSON.stringify({D:soLocal(),meta,X}));if(cheio){cheio=false;note('')}sync(ON.room?'Mesa '+ON.room+' · online':'Salvo neste aparelho');return true}
  catch(e){cheio=true;note('A memória do livro neste aparelho encheu. Tire ou troque imagens grandes e exporte um backup.');sync('Não salvou');return false}}
 const T2={};
-function put(id,patch){patch={...patch,em:Date.now()};const nm=eu||(ON.user&&ON.user.displayName)||'';if(nm)patch.por=nm;setLocal(id,patch);if(D[id]&&D[id]._room)return onPut(id,patch);clearTimeout(T2.s);T2.s=setTimeout(saveLocal,150)}
+function put(id,patch){if(String(id).startsWith('sg_'))return setLocal(id,patch);id=capaId(id);if(D[id]&&D[id]._room&&D[id].cat!=='ficha'&&!ON.dm)return;patch={...patch,em:Date.now()};const nm=eu||(ON.user&&ON.user.displayName)||'';if(nm)patch.por=nm;setLocal(id,patch);if(D[id]&&D[id]._room)return onPut(id,patch);clearTimeout(T2.s);T2.s=setTimeout(saveLocal,150)}
 function del(id){if(D[id]&&D[id]._room){onDel(id);return}delete D[id];X[id]=Date.now();saveLocal();st.sel[st.cat]=null;saveSt();render()}
 function load(){try{const s=JSON.parse(localStorage.getItem(LSK)||'{}');D=s.D||{};meta=s.meta||{};X=s.X||{}}catch(e){}
  Object.values(D).forEach(migr);
@@ -377,7 +380,11 @@ function load(){try{const s=JSON.parse(localStorage.getItem(LSK)||'{}');D=s.D||{
 // Configuração pública do app web do Firebase (fica no site do Arcana em /__/firebase/init.json).
 // As permissões de verdade estão nas regras do Firestore do Arcana (livroFichas: dono e Mestre).
 const FBCFG={apiKey:'AIzaSyBYLBJ-YefEClkP3uq5uAhXDyOGawr9xy8',authDomain:'arcana-mesa.firebaseapp.com',projectId:'arcana-mesa',appId:'1:950170235963:web:5309540ac75f2d8984581e',messagingSenderId:'950170235963'};
-const ON={fb:null,auth:null,db:null,user:null,room:'',info:null,dm:false,unsub:null,carregando:false,erro:'',convite:'',mesas:null};
+const ON={fb:null,auth:null,db:null,user:null,room:'',info:null,dm:false,subs:[],carregando:false,erro:'',convite:'',mesas:null,sugs:{}};
+const DR={};
+function draftDe(id){const d=D[id]||{};return DR[id]||(DR[id]={t:d.t||'',sub:d.sub||'',x:d.x||'',st:d.st||''})}
+const metaDoc=()=>ON.room&&D.capa&&D.capa._room?D.capa:meta;
+function capaId(id){if(id!=='_meta'||!ON.room||!ON.dm)return id;if(!D.capa)D.capa={cat:'capa',_room:ON.room,_col:'livroPaginas'};return'capa'}
 let pend={};
 try{ON.room=localStorage.getItem('livro-mesa')||''}catch(e){}
 try{const q=new URLSearchParams(location.search).get('mesa');if(q){ON.convite=q.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);history.replaceState(null,'',location.pathname);st.cat='ficha'}}catch(e){}
@@ -398,13 +405,19 @@ async function entrarMesa(code,silencioso){const fb=ON.fb;if(!fb||!ON.user)retur
  try{const r=await fb.getDoc(fb.doc(ON.db,'rooms',code));if(!r.exists()){if(!silencioso){ON.erro='Não achei a mesa '+code+'. Confira o código no Arcana.';liveUpd('mesa')}return}
   const info=r.data(),uid=ON.user.uid,dm=(info.dmUids||[]).includes(uid);
   await fb.setDoc(fb.doc(ON.db,'rooms',code,'members',uid),{uid,roomId:code,name:ON.user.displayName||eu||'Jogador',role:dm?'dm':'player',roomName:info.name||'',joinedAt:fb.serverTimestamp(),lastSeen:Date.now()});
-  if(ON.unsub)ON.unsub();ON.room=code;ON.info=info;ON.dm=dm;ON.erro='';try{localStorage.setItem('livro-mesa',code)}catch(e){}
-  const col=fb.collection(ON.db,'rooms',code,'livroFichas');
-  ON.unsub=fb.onSnapshot(dm?col:fb.query(col,fb.where('ownerUid','==',uid)),{includeMetadataChanges:true},qs=>{
-   for(const ch of qs.docChanges()){const id=ch.doc.id;if(ch.type==='removed'){if(D[id]&&D[id]._room)delete D[id];continue}
-    const data=migr({...ch.doc.data(),_room:code}),loc=D[id];if(loc&&loc._room&&pend[id])for(const k of pend[id])data[k]=loc[k];D[id]=data}
-   sync('Mesa '+code+' · '+(qs.metadata.fromCache?'sem internet (salva quando voltar)':'online'));refresh()},errMesa);
+  pararMesa();ON.room=code;ON.info=info;ON.dm=dm;ON.erro='';try{localStorage.setItem('livro-mesa',code)}catch(e){}
+  const cf=fb.collection(ON.db,'rooms',code,'livroFichas');
+  ON.subs.push(ouvir(code,'livroFichas',dm?cf:fb.query(cf,fb.where('ownerUid','==',uid))));
+  ON.subs.push(ouvir(code,'livroPaginas',fb.collection(ON.db,'rooms',code,'livroPaginas')));
+  if(dm)ON.subs.push(ouvir(code,'dmLivroPaginas',fb.collection(ON.db,'rooms',code,'dmLivroPaginas')));
+  const sq=fb.collection(ON.db,'rooms',code,'livroSugestoes');
+  ON.subs.push(fb.onSnapshot(dm?sq:fb.query(sq,fb.where('autorUid','==',uid)),qs=>{const antes=Object.keys(ON.sugs).length;ON.sugs={};qs.docs.forEach(x=>ON.sugs[x.id]=x.data());sugBtn();if(dm&&qs.docs.length>antes){const u=qs.docs[qs.docs.length-1].data();toast('Sugestão nova',u.autorNome||'Jogador','Toque no aviso do topo para aprovar')}liveUpd('mesa');liveUpd('sugn');liveUpd('idx');if($('#sugd').open)$('#sugb').innerHTML=sugHtml()},errMesa));
   sync('Mesa '+code+' · online');liveUpd('mesa');liveUpd('chips')}catch(e){errMesa(e)}}
+function ouvir(code,col,q){return ON.fb.onSnapshot(q,{includeMetadataChanges:true},qs=>{
+ for(const ch of qs.docChanges()){const id=ch.doc.id;if(ch.type==='removed'){if(D[id]&&D[id]._room&&(D[id]._col||'livroFichas')===col)delete D[id];continue}
+  const data={...ch.doc.data(),_room:code,_col:col};if(col==='livroFichas')migr(data);const loc=D[id];if(loc&&loc._room&&pend[id])for(const k of pend[id])data[k]=loc[k];D[id]=data}
+ if(col==='livroFichas')sync('Mesa '+code+' · '+(qs.metadata.fromCache?'sem internet (salva quando voltar)':'online'));refresh()},errMesa)}
+function pararMesa(){ON.subs.forEach(f=>{try{f()}catch(e){}});ON.subs=[];for(const[k,d]of Object.entries(D))if(d&&d._room)delete D[k];ON.sugs={};sugBtn();for(const k in DR)delete DR[k];st.sugId=null}
 async function minhasMesas(){const fb=ON.fb;if(!fb||!ON.user)return;try{const qs=await fb.getDocs(fb.query(fb.collectionGroup(ON.db,'members'),fb.where('uid','==',ON.user.uid)));
  ON.mesas=qs.docs.map(d=>({id:d.data().roomId||d.ref.parent.parent.id,nome:d.data().roomName||'',role:d.data().role}));}catch(e){ON.mesas=[]}liveUpd('mesa')}
 async function criarMesa(){const fb=ON.fb,u=ON.user;if(!fb||!u)return;const nome=(($('#mnome')||{}).value||'').trim()||'Mesa de '+(u.displayName||'RPG').split(' ')[0];
@@ -418,21 +431,42 @@ async function criarMesa(){const fb=ON.fb,u=ON.user;if(!fb||!u)return;const nome
 async function convidar(){const c=ON.room;if(!c)return;const l=linkConvite(c),txt=`Entra na mesa “${(ON.info&&ON.info.name)||c}” no Livro da Mesa: ${l}`;
  try{if(navigator.share){await navigator.share({title:'Livro da Mesa',text:txt,url:l});return}}catch(e){if(e&&e.name==='AbortError')return}
  try{await navigator.clipboard.writeText(l);toast('Link copiado',c,'Cole no grupo da mesa')}catch(e){toast('Código da mesa',c,l)}}
-async function sairMesa(semApagar){if(ON.unsub){ON.unsub();ON.unsub=null}for(const[k,d]of Object.entries(D))if(d&&d._room)delete D[k];ON.room='';ON.info=null;ON.dm=false;
+async function sairMesa(semApagar){pararMesa();ON.room='';ON.info=null;ON.dm=false;
  if(!semApagar)try{localStorage.removeItem('livro-mesa')}catch(e){}sync('Salvo neste aparelho');render();if(!semApagar)minhasMesas()}
 const OQ={};
 function onPut(id,patch){const q=OQ[id]||(OQ[id]={p:{},run:0});Object.assign(q.p,patch);onFlush(id)}
 async function onFlush(id){const q=OQ[id],fb=ON.fb;if(q.run||!fb)return;q.run=1;
- while(Object.keys(q.p).length){const p=q.p;q.p={};const d=D[id];if(!d||!d._room)break;const ref=fb.doc(ON.db,'rooms',d._room,'livroFichas',id);
-  try{await fb.updateDoc(ref,limpa(p));for(const k in p)if(!(k in q.p))pend[id]&&pend[id].delete(k)}catch(e){errMesa(e);break}}
+ while(Object.keys(q.p).length){const p=q.p;q.p={};const d=D[id];if(!d||!d._room)break;const ref=fb.doc(ON.db,'rooms',d._room,d._col||'livroFichas',id);
+  try{await fb.setDoc(ref,limpa(p),{merge:true});for(const k in p)if(!(k in q.p))pend[id]&&pend[id].delete(k)}catch(e){errMesa(e);break}}
  q.run=0}
-async function onDel(id){const d=D[id],fb=ON.fb;if(!fb||!d)return;try{await fb.deleteDoc(fb.doc(ON.db,'rooms',d._room,'livroFichas',id));delete D[id];st.sel.ficha=null;saveSt();render()}catch(e){errMesa(e)}}
+async function onDel(id){const d=D[id],fb=ON.fb;if(!fb||!d)return;if(d.cat!=='ficha'&&!ON.dm)return;try{await fb.deleteDoc(fb.doc(ON.db,'rooms',d._room,d._col||'livroFichas',id));delete D[id];st.sel[d.cat]=null;saveSt();render()}catch(e){errMesa(e)}}
 async function paraMesa(id){const fb=ON.fb,d=D[id];if(!fb||!ON.room||!d||d._room)return;
+ if(d.cat!=='ficha'){if(!ON.dm)return;const doc={...limpa(d),em:Date.now()};try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroPaginas',id),doc);delete D[id];D[id]={...doc,_room:ON.room,_col:'livroPaginas'};saveLocal();render();toast('Na mesa',d.t||'Página','Todos da mesa já veem')}catch(e){errMesa(e)}return}
  const doc={...limpa(d),ownerUid:ON.user.uid,ownerNome:ON.user.displayName||eu||'',em:Date.now()};
- try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroFichas',id),doc);delete D[id];D[id]={...doc,_room:ON.room};saveLocal();render();toast('Na mesa',d.t||'Ficha',ON.dm?'Agora fica salva na mesa':'O Mestre já vê esta ficha')}catch(e){errMesa(e)}}
+ try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroFichas',id),doc);delete D[id];D[id]={...doc,_room:ON.room,_col:'livroFichas'};saveLocal();render();toast('Na mesa',d.t||'Ficha',ON.dm?'Agora fica salva na mesa':'O Mestre já vê esta ficha')}catch(e){errMesa(e)}}
+async function alternaSecreta(id){const fb=ON.fb,d=D[id];if(!fb||!d||!d._room||!ON.dm)return;const de=d._col||'livroPaginas',para=de==='dmLivroPaginas'?'livroPaginas':'dmLivroPaginas';
+ try{await fb.setDoc(fb.doc(ON.db,'rooms',d._room,para,id),{...limpa(d),em:Date.now()});D[id]={...d,_col:para};await fb.deleteDoc(fb.doc(ON.db,'rooms',d._room,de,id));render();toast(para==='dmLivroPaginas'?'Página secreta':'Página visível',d.t||'',para==='dmLivroPaginas'?'Só você vê':'Todos da mesa veem')}catch(e){errMesa(e)}}
+const SUGK=['t','sub','x','st','img'];
+const limpaSug=p=>Object.fromEntries(Object.entries(p||{}).filter(([k,v])=>SUGK.includes(k)&&typeof v==='string'&&(k!=='img'||okImg(v))).map(([k,v])=>[k,v.slice(0,k==='img'?900000:20000)]));
+async function enviaSug(alvo,patch,cat,titulo){const fb=ON.fb;if(!fb||!ON.room)return false;
+ try{await fb.setDoc(fb.doc(fb.collection(ON.db,'rooms',ON.room,'livroSugestoes')),{alvo:alvo||'',cat:cat||'',patch:limpaSug(patch),titulo:String(titulo||'').slice(0,200),autorUid:ON.user.uid,autorNome:ON.user.displayName||eu||'Jogador',em:Date.now()});return true}catch(e){errMesa(e);return false}}
+async function sugAprova(sid,ok){const fb=ON.fb,sg=ON.sugs[sid];if(!fb||!sg||!ON.dm)return;
+ try{if(ok){const p=limpaSug(sg.patch),alvo=sg.alvo&&D[sg.alvo];
+   if(alvo)await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,alvo._col||'livroPaginas',sg.alvo),{...p,em:Date.now(),por:sg.autorNome||''},{merge:true});
+   else if(GEN[sg.cat])await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroPaginas',rid()),{cat:sg.cat,cri:Date.now(),em:Date.now(),por:sg.autorNome||'',...p});}
+  await fb.deleteDoc(fb.doc(ON.db,'rooms',ON.room,'livroSugestoes',sid));toast(ok?'Aprovada':'Recusada',sg.titulo||CN[sg.cat]||'',ok?'Já aparece para todos':'')}catch(e){errMesa(e)}}
+function sugHtml(){const a=Object.entries(ON.sugs).sort((x,y)=>(x[1].em||0)-(y[1].em||0));const fim='<p class="row" style="justify-content:flex-end"><button class="btn ghost" data-close>Fechar</button></p>';
+ if(!a.length)return'<h3>Sugestões</h3><p>Nenhuma sugestão esperando.</p>'+fim;
+ const NM={t:'Título',sub:'Subtítulo',x:'Texto',st:'Status',img:'Imagem'};
+ return'<h3>Sugestões dos jogadores</h3>'+a.map(([sid,sg])=>{const alvo=sg.alvo&&D[sg.alvo],p=limpaSug(sg.patch);
+  return`<div class="box" style="margin:10px 0"><p><b>${esc(sg.autorNome||'Jogador')}</b> ${alvo?`quer mudar <b>${esc(alvo.t||'uma página')}</b>`:`sugere uma página nova em <b>${esc(CN[sg.cat]||'')}</b>`} · ${ago(sg.em)}</p>
+  ${Object.keys(p).map(k=>`<p class="lb">${NM[k]}</p>${k==='img'?`<img src="${p.img}" alt="" style="max-width:140px;border-radius:6px">`:`${alvo&&alvo[k]&&k!=='st'?`<p class="desc" style="text-decoration:line-through;opacity:.55">${esc(String(alvo[k]).slice(0,500))}</p>`:''}<p class="desc">${esc(k==='st'?(STN[p[k]]||p[k]):p[k])}</p>`}`).join('')}
+  <p class="row" style="justify-content:flex-end"><button class="btn s ghost" data-act="sugno" data-v="${esc(sid)}">Recusar</button><button class="btn s solid" data-act="sugok" data-v="${esc(sid)}">Aprovar</button></p></div>`}).join('')+fim}
+function sugBtn(){const n=ON.dm?Object.keys(ON.sugs).length:0,b=$('#sugbtn');b.classList.toggle('hide',!n);b.textContent=n+' sugest'+(n===1?'ão':'ões')+' para aprovar'}
+function sugNote(id){const n=Object.values(ON.sugs).filter(x=>x.alvo===id).length;return n&&!ON.dm?`<p class="hint">Sua sugestão para esta página está esperando o Mestre.</p>`:''}
 async function novaOnline(){const fb=ON.fb;if(!fb||!ON.room)return;const id=rid();
  const doc={cat:'ficha',t:'',nivel:1,for:10,des:10,con:10,int:10,sab:10,car:10,conj:'car',cri:Date.now(),em:Date.now(),inv:[],hab:[],ownerUid:ON.user.uid,ownerNome:ON.user.displayName||eu||''};
- D[id]={...doc,_room:ON.room};st.sel.ficha=id;saveSt();render();try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroFichas',id),doc)}catch(e){errMesa(e)}}
+ D[id]={...doc,_room:ON.room,_col:'livroFichas'};st.sel.ficha=id;saveSt();render();try{await fb.setDoc(fb.doc(ON.db,'rooms',ON.room,'livroFichas',id),doc)}catch(e){errMesa(e)}}
 function mesaHtml(){const u=ON.user,e=ON.erro?`<p class="hint" style="color:var(--red)">${esc(ON.erro)}</p>`:'';
  const sum=ON.room?`<span class="dot on"></span>${esc((ON.info&&ON.info.name)||'Mesa')} · ${ON.dm?'você é o Mestre':'você é Jogador'}`:`<span class="dot"></span>Mesa online${u?'':': desligada'}`;
  let body;
@@ -444,15 +478,16 @@ function mesaHtml(){const u=ON.user,e=ON.erro?`<p class="hint" style="color:var(
   <p class="lb" style="margin-top:8px">Sou o Mestre: criar mesa nova</p><p class="row"><input class="f" id="mnome" placeholder="Nome da mesa" style="width:200px" aria-label="Nome da mesa"><button class="btn s" data-act="mcriar">Criar mesa</button></p>
   <p class="lb">Sou jogador: entrar com o código ou link</p><p class="row"><input class="f" id="mcode" placeholder="Código ou link" autocapitalize="characters" style="width:200px" aria-label="Código da mesa"><button class="btn s" data-act="mentrar">Entrar</button></p>
   <p class="row"><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`}
- else body=`<p class="hint">Código da mesa: <b style="font-size:20px;letter-spacing:2px">${esc(ON.room)}</b>. ${ON.dm?'Você vê e edita as fichas de todos.':'Você vê e edita as suas fichas; o Mestre vê e edita todas.'} Fichas com o selo “mesa” sincronizam sozinhas.</p>
-  <p class="row"><button class="btn solid s" data-act="convidar">Convidar jogadores</button>${ON.dm?'<button class="btn s" data-act="novaon">+ Ficha nova na mesa</button>':''}<button class="btn s ghost" data-act="msair">Sair da mesa</button><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`;
- return`<details class="box mesa"${ON.room?'':' open'}><summary>${sum}</summary>${e}${body}</details>`}
+ else body=`<p class="hint">Código da mesa: <b style="font-size:20px;letter-spacing:2px">${esc(ON.room)}</b>. ${ON.dm?'Você vê e edita as fichas de todos.':'Você vê e edita as suas fichas; o Mestre vê e edita todas.'} Fichas e páginas com o selo “mesa” sincronizam sozinhas; ${ON.dm?'você edita a história e aprova as sugestões dos jogadores.':'a história só o Mestre edita: você manda sugestões.'}</p>
+  ${ON.dm&&Object.keys(ON.sugs).length?`<p class="row"><button class="btn solid s" data-act="versug">${Object.keys(ON.sugs).length} sugest${Object.keys(ON.sugs).length===1?'ão':'ões'} para aprovar</button></p>`:''}${!ON.dm&&Object.keys(ON.sugs).length?`<p class="hint">${Object.keys(ON.sugs).length} sugest${Object.keys(ON.sugs).length===1?'ão sua esperando':'ões suas esperando'} o Mestre.</p>`:''}<p class="row"><button class="btn solid s" data-act="convidar">Convidar jogadores</button>${ON.dm?'<button class="btn s" data-act="novaon">+ Ficha nova na mesa</button>':''}<button class="btn s ghost" data-act="msair">Sair da mesa</button><button class="btn s ghost" data-act="logout">Sair da conta</button></p>`;
+ return`<details class="box mesa"${!ON.room||(ON.dm&&Object.keys(ON.sugs).length)?' open':''}><summary>${sum}</summary>${e}${body}</details>`}
 
 /* ---------- exportar e importar ---------- */
 const hoje=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const slug=t=>String(t||'ficha').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w]+/g,'-').replace(/^-|-$/g,'').toLowerCase()||'ficha';
-async function exportar(soId){const pk={app:'livro-da-mesa',v:1,exportado:Date.now(),por:eu||'',D:soId?{[soId]:limpa(D[soId])}:soLocal(),meta:soId?{}:meta,X:soId?{}:X};
- const nome=soId?`ficha-${slug(D[soId].t)}.json`:`livro-da-mesa-${hoje()}.json`;
+async function exportar(soId,comFichas){const docs=soId?{[soId]:limpa(D[soId])}:Object.fromEntries(Object.entries(D).filter(([k,d])=>d&&d.cat&&k!=='capa'&&d.cat!=='capa'&&(d.cat!=='ficha'||(comFichas&&!d._room))).map(([k,d])=>[k,limpa(d)]));
+ const pk={app:'livro-da-mesa',v:1,exportado:Date.now(),por:eu||'',D:docs,meta:soId?{}:limpa(metaDoc()),X:soId?{}:X};
+ const nome=soId?`ficha-${slug(D[soId].t)}.json`:comFichas?`livro-completo-${hoje()}.json`:`livro-historia-${hoje()}.json`;
  const blob=new Blob([JSON.stringify(pk)],{type:'application/json'});
  try{const f=new File([blob],nome,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:nome});return}}catch(e){if(e&&e.name==='AbortError')return}
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nome;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Exportado',nome,'Arquivo salvo em Downloads')}
@@ -466,9 +501,15 @@ $('#ifile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.t
   pacote={D:docs,meta:j.meta&&typeof j.meta==='object'?j.meta:{},X:j.X&&typeof j.X==='object'?j.X:{}};
   const n=Object.keys(docs).length,fc=Object.values(docs).filter(d=>d.cat==='ficha').length;
   {const b=$('[data-act="imp-sub"]');delete b.dataset.ok;b.textContent='Substituir tudo'}
+  $('#impfichas').checked=false;$('#impfn').textContent=fc;$('#impfw').classList.toggle('hide',!fc);$('#impmw').classList.toggle('hide',!(ON.room&&ON.dm));$('#impmesa').checked=true;
   $('#impinfo').textContent=`${n} ${n===1?'página':'páginas'} (${fc} ${fc===1?'ficha':'fichas'})${j.por?', de '+String(j.por).slice(0,40):''}, exportado ${ago(j.exportado)}.`;
   $('#imp').showModal()}catch(e){toast('Arquivo inválido','?','Escolha um arquivo do Livro da Mesa ou da Ficha 2.0')}});
-function importar(modo){const b=$('[data-act="imp-sub"]');delete b.dataset.ok;b.textContent='Substituir tudo';if(!pacote)return;const p=pacote;pacote=null;$('#imp').close();
+function importar(modo){const b=$('[data-act="imp-sub"]');delete b.dataset.ok;b.textContent='Substituir tudo';if(!pacote)return;const p=pacote;pacote=null;
+ const comF=$('#impfichas').checked,naMesa=ON.room&&ON.dm&&$('#impmesa').checked;$('#imp').close();
+ for(const[k,d]of Object.entries(p.D)){if((d.cat==='ficha'&&!comF)||(D[k]&&D[k]._room))delete p.D[k]}
+ if(naMesa){let n=0;for(const[k,d]of Object.entries(p.D)){if(d.cat==='ficha')continue;delete p.D[k];D[k]={...limpa(d),_room:ON.room,_col:'livroPaginas'};onPut(k,limpa(d));n++}
+  const mt=limpa(p.meta);if(Object.keys(mt).length){D.capa={...(D.capa||{}),...mt,cat:'capa',_room:ON.room,_col:'livroPaginas'};onPut('capa',{...mt,cat:'capa'})}
+  p.meta={};toast('Na mesa',n,'páginas importadas para todos')}
  if(modo==='sub'){const on=Object.fromEntries(Object.entries(D).filter(([,d])=>d&&d._room));D={...p.D,...on};meta={...p.meta};X={...p.X}}
  else{let novos=0,atu=0;for(const[k,t]of Object.entries(p.X))if(typeof t==='number'&&t>(X[k]||0))X[k]=t;
   for(const[k,d]of Object.entries(p.D)){const l=D[k];if(l&&l._room)continue;if(!l){novos++;D[k]=d}else if((d.em||0)>(l.em||0)){atu++;D[k]=d}}
@@ -493,11 +534,12 @@ function footHtml(id){const d=getDoc(id);if(!d||!d.em)return'';return`Editado ${
 function fillNames(){}
 
 /* ---------- capa ---------- */
-function rCapa(){const m=meta;
+function rCapa(){const m=metaDoc();
  const L=`<p class="kick">Livro da mesa</p>${inp('_meta','nome',m,'Nome da campanha','f h')}
  ${fldT('Resumo da campanha','resumo','_meta','resumo',m,'Onde a história se passa, por que o grupo está junto, qual o objetivo agora…')}
  ${fldT('Quem joga com quem','mesa','_meta','mesa',m,'Hugo — Reaper (Bruxo)\nNome — Personagem (Classe)')}
  ${fld('Próxima sessão','', '_meta','prox',m,'Dia, hora e lugar')}
+ ${ON.room?`<p class="hint">Capa da mesa ${esc(ON.room)}: ${ON.dm?'você edita e todos veem.':'só o Mestre edita.'}</p>`:''}
  <div class="box how" style="margin-top:18px"><b>Primeira vez aqui?</b><ol><li>Abra <b>Fichas</b> e crie o seu personagem. Toque nos <b>?</b> para entender cada campo.</li><li>Magias: na aba <b>Magias</b> da ficha, adicione do <b>Grimório</b>; cada uma mostra se é ação, ação bônus, reação, concentração e como funciona.</li><li>Depois de cada sessão, alguém escreve no <b>Diário</b>.</li><li>Nomes novos viram páginas em <b>Personagens</b>, <b>Lugares</b> ou <b>Facções</b>.</li></ol></div>`;
  const R=`<h2>Índice</h2><p class="intro">Tudo o que a mesa já escreveu. Toque para abrir.</p>
  <div class="cnt" data-live="cnt">${cntHtml()}</div>
@@ -506,9 +548,10 @@ function rCapa(){const m=meta;
  <h3>Últimas anotações</h3><div data-live="rec">${recHtml()}</div>
  <h3>Abas do livro</h3><p class="intro">Escolha quais abas aparecem. A Capa fica sempre. Esconder não apaga nada.</p>
  <div class="g3">${CATS.filter(x=>x.k!=='capa').map(x=>`<label class="row" style="min-height:44px"><input type="checkbox" class="ck" data-aba="${x.k}"${vis(x.k)?' checked':''}> ${x.n}</label>`).join('')}</div>
- <h3>Passar para a mesa</h3><p class="intro">O livro fica guardado só neste aparelho. Para mandar suas anotações a um amigo, exporte e envie o arquivo (WhatsApp, Drive…). Ele abre o livro dele e usa Importar > Juntar. O mesmo botão importa fichas exportadas da Ficha 2.0.</p>
+ <h3>Arquivos</h3><p class="intro">Fora da mesa online, o livro fica só neste aparelho. Para mandar anotações a alguém, exporte e envie o arquivo (WhatsApp, Drive…); a pessoa usa Importar > Juntar. O mesmo botão importa fichas da Ficha 2.0.</p>
  <div class="fld"><span class="lb">Seu nome (aparece em “editado por”)</span><input class="f" id="eu" value="${esc(eu)}" placeholder="Ex.: Hugo" aria-label="Seu nome"></div>
- <p class="row"><button class="btn solid" data-act="exp">Exportar livro</button><button class="btn" data-act="impf">Importar arquivo</button></p>
+ <p class="row"><button class="btn solid" data-act="exp">Exportar história</button><button class="btn" data-act="expall">Exportar tudo (com fichas)</button><button class="btn" data-act="impf">Importar arquivo</button></p>
+ <p class="hint">“Exportar história” leva diário, missões, personagens, lugares, facções, lore, ideias e a capa, sem fichas: é o que o Mestre importa sem criar cópias de fichas.</p>
  <p class="hint">Dica: exporte de vez em quando como backup. Para instalar: no Chrome, menu ⋮ > Instalar app.</p>`;
  return[L,R]}
 function cntHtml(){return CATS.filter(c=>c.k!=='capa'&&vis(c.k)).map(c=>{const g=c.k==='grim'||c.k==='arsenal',n=c.k==='grim'?(SP?SP.length:0):c.k==='arsenal'?(IT?IT.length:0):byCat(c.k).length;
@@ -517,7 +560,7 @@ function gresHtml(){const q=(st.gq||'').trim().toLowerCase();if(q.length<2)retur
  const a=Object.entries(D).filter(([,d])=>d&&[d.t,d.sub,d.x,d.historia,d.carac,d.notas].join(' ').toLowerCase().includes(q)).slice(0,20);
  if(!a.length)return'<p class="empty">Nada encontrado.</p>';
  return a.map(([id,d])=>`<button class="ix" data-act="open" data-cat="${esc(d.cat)}" data-v="${esc(id)}"><span class="it">${esc(d.t||'Sem título')}</span><span class="dots"></span><span class="im">${esc(CN[d.cat]||'')}</span></button>`).join('')}
-function recHtml(){const a=Object.entries(D).filter(([,d])=>d&&d.em&&CN[d.cat]).sort((x,y)=>y[1].em-x[1].em).slice(0,6);
+function recHtml(){const a=Object.entries(D).filter(([,d])=>d&&d.em&&CN[d.cat]&&d.cat!=='capa').sort((x,y)=>y[1].em-x[1].em).slice(0,6);
  if(!a.length)return'<p class="empty">Nada escrito ainda.</p>';
  return a.map(([id,d])=>`<button class="ix" data-act="open" data-cat="${esc(d.cat)}" data-v="${esc(id)}"><span class="it">${esc(d.t||'Sem título')}</span><span class="dots"></span><span class="im">${esc(CN[d.cat])} · ${ago(d.em)}${d.por?' · '+esc(String(d.por).slice(0,40)):''}</span></button>`).join('')}
 
@@ -525,22 +568,30 @@ function recHtml(){const a=Object.entries(D).filter(([,d])=>d&&d.em&&CN[d.cat]).
 function idxHtml(c){const q=(st.q||'').toLowerCase();const all=sorted(c);
  const a=all.filter(d=>!q||[d.t,d.sub,d.x].join(' ').toLowerCase().includes(q));
  if(!a.length)return`<p class="empty">${q?'Nada encontrado.':'Nenhuma página ainda. Toque em “Nova página”.'}</p>`;
- return a.map(d=>`<button class="ix${d.id===st.sel[c]?' on':''}" data-act="open" data-v="${esc(d.id)}"><span class="it">${c==='diario'?`<em>${all.indexOf(d)+1}.</em> `:''}${esc(d.t||'Sem título')}</span><span class="dots"></span><span class="im">${c==='missao'?esc(STN[d.st||'ativa']):esc(d.sub||'')}</span></button>`).join('')}
+ return a.map(d=>`<button class="ix${d.id===st.sel[c]?' on':''}" data-act="open" data-v="${esc(d.id)}"><span class="it">${c==='diario'?`<em>${all.indexOf(d)+1}.</em> `:''}${esc(d.t||'Sem título')}</span><span class="dots"></span><span class="im">${d._col==='dmLivroPaginas'?'secreta · ':''}${ON.room&&!d._room?'(só aqui) ':''}${c==='missao'?esc(STN[d.st||'ativa']):esc(d.sub||'')}</span></button>`).join('')}
 function rGen(c,sel){const g=GEN[c];
  const L=`<p class="kick">${esc(CN[c])}</p><h2>${esc(g.t)}</h2><p class="intro">${esc(g.i)}</p>
  <div class="row"><input class="f" id="q" placeholder="Procurar nesta seção…" value="${esc(st.q||'')}" style="flex:1 1 160px" aria-label="Procurar nesta seção"><button class="btn" data-act="new">+ Nova página</button></div>
  <div class="idx" data-live="idx">${idxHtml(c)}</div>`;
  let R;
  if(!sel)R=`<div style="display:grid;place-items:center;height:100%;text-align:center"><div><h2>${esc(CN[c])}</h2><p class="intro">Escolha uma página no índice ou crie uma nova.</p><button class="btn solid" data-act="new">+ Nova página</button></div></div>`;
- else{const d=D[sel];
-  R=`<div class="fig" data-live="img" data-id="${esc(sel)}">${imgBox(sel)}</div>
-  ${inp(sel,'t',d,c==='diario'?'Título da sessão':'Título','f h')}
-  ${inp(sel,'sub',d,g.s,'f sub')}
-  ${c==='missao'?`<p class="row">${lb('Status')}<select class="st" data-id="${esc(sel)}" data-k="st" aria-label="Status">${Object.entries(STN).map(([k,n])=>`<option value="${k}"${(d.st||'ativa')===k?' selected':''}>${n}</option>`).join('')}</select></p>`:''}
+ else{const d=D[sel],on=!!d._room,ro=on&&!ON.dm,sug=ro&&st.sugId===sel,id=sug?'sg_'+sel:sel,dd=sug?draftDe(sel):d,e=esc(sel);
+  let top='';
+  if(ON.room&&!on)top=ON.dm?`<div class="box row" style="margin:0 0 12px;border-color:var(--red)"><span>Esta página está <b>só neste aparelho</b>.</span><button class="btn solid s" data-act="paramesa" data-v="${e}">Pôr na mesa</button></div>`
+   :`<div class="box row" style="margin:0 0 12px;border-color:var(--red)"><span>Esta página está <b>só neste aparelho</b>.${d.sugEnviada?' Já enviada ao Mestre '+ago(d.sugEnviada)+'.':''}</span><button class="btn solid s" data-act="sugnova" data-v="${e}">Enviar ao Mestre como sugestão</button></div>`;
+  else if(on&&ON.dm)top=`<p class="row" style="margin:0 0 10px"><span class="hint"><span class="on-b">mesa</span> ${d._col==='dmLivroPaginas'?'Secreta: só você vê.':'Todos da mesa veem.'}</span><button class="btn s ghost" data-act="secreta" data-v="${e}">${d._col==='dmLivroPaginas'?'Mostrar para a mesa':'Tornar secreta'}</button></p>`;
+  else if(ro&&!sug)top=`<p class="row" style="margin:0 0 10px"><span class="hint"><span class="on-b">mesa</span> Só o Mestre edita.</span><button class="btn s" data-act="sugedit" data-v="${e}">Sugerir mudança</button></p>`;
+  else if(sug)top=`<div class="box" style="margin:0 0 12px;border-color:var(--red)"><p class="hint" style="margin:0 0 6px">Sua sugestão: edite à vontade e envie. A página só muda para todos quando o Mestre aprovar.</p><p class="row"><button class="btn solid s" data-act="sugenviar" data-v="${e}">Enviar sugestão</button><button class="btn s ghost" data-act="sugcancel" data-v="${e}">Cancelar</button></p></div>`;
+  top+=`<div data-live="sugn" data-id="${e}">${sugNote(sel)}</div>`;
+  if(ro&&!sug)R=`${top}${okImg(d.img)?`<div class="fig"><img src="${d.img}" alt="Imagem de ${esc(d.t||'')}"></div>`:''}<h2>${esc(d.t||'Sem título')}</h2>${d.sub?`<p class="f sub" style="border:0">${esc(d.sub)}</p>`:''}${c==='missao'?`<p class="hint">Status: ${esc(STN[d.st||'ativa'])}</p>`:''}<div style="clear:both"></div><p class="desc" style="font-size:17px;line-height:1.6">${esc(d.x||'')}</p><p class="foot" data-live="foot" data-id="${e}">${footHtml(sel)}</p>`;
+  else R=`${top}${sug?'':`<div class="fig" data-live="img" data-id="${e}">${imgBox(sel)}</div>`}
+  ${inp(id,'t',dd,c==='diario'?'Título da sessão':'Título','f h')}
+  ${inp(id,'sub',dd,g.s,'f sub')}
+  ${c==='missao'?`<p class="row">${lb('Status')}<select class="st" data-id="${esc(id)}" data-k="st" aria-label="Status">${Object.entries(STN).map(([k,n])=>`<option value="${k}"${(dd.st||'ativa')===k?' selected':''}>${n}</option>`).join('')}</select></p>`:''}
   <div style="clear:both"></div>
-  ${ta(sel,'x',d,g.x,'ruled long')}
-  <p class="foot" data-live="foot" data-id="${esc(sel)}">${footHtml(sel)}</p>
-  <p class="row"><button class="btn s ghost" data-act="del" data-v="${esc(sel)}">Apagar página</button></p>`}
+  ${ta(id,'x',dd,g.x,'ruled long')}
+  ${sug?'':`<p class="foot" data-live="foot" data-id="${e}">${footHtml(sel)}</p>`}
+  ${sug||ro?'':`<p class="row"><button class="btn s ghost" data-act="del" data-v="${e}">Apagar página</button></p>`}`}
  return[L,R]}
 
 /* ---------- fichas ---------- */
@@ -878,17 +929,18 @@ function grimDet(s){const fs=sorted('ficha');const alvo=fs.find(x=>x.id===st.alv
  <p class="row" style="justify-content:flex-end"><button class="btn s ghost" data-act="gsel" data-v="${esc(s.id)}">Fechar ▴</button></p>`}
 
 /* ---------- render ---------- */
-const LIVE={mesa:mesaHtml,alist:alistHtml,pip:el=>pipsHtml(el.dataset.id,el.dataset.n),fhab:el=>fhabHtml(el.dataset.id),farm:el=>farmHtml(el.dataset.id),fitm:el=>fitmHtml(el.dataset.id),catk:el=>catkHtml(el.dataset.id),glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
+const LIVE={sugn:el=>sugNote(el.dataset.id),mesa:mesaHtml,alist:alistHtml,pip:el=>pipsHtml(el.dataset.id,el.dataset.n),fhab:el=>fhabHtml(el.dataset.id),farm:el=>farmHtml(el.dataset.id),fitm:el=>fitmHtml(el.dataset.id),catk:el=>catkHtml(el.dataset.id),glist:glistHtml,fmag:el=>fmagHtml(el.dataset.id),idx:()=>idxHtml(st.cat),cnt:cntHtml,gres:gresHtml,rec:recHtml,chips:chipsHtml,img:el=>imgBox(el.dataset.id),foot:el=>footHtml(el.dataset.id),atk:el=>arrHtml(el.dataset.id,'atk'),tru:el=>arrHtml(el.dataset.id,'tru'),mag:el=>arrHtml(el.dataset.id,'mag'),pips:el=>pipsHtml(el.dataset.id),morte:el=>morteHtml(el.dataset.id)};
 function liveUpd(only){const a=document.activeElement;$$('[data-live]').forEach(el=>{const k=el.dataset.live;if(only&&k!==only)return;if(a&&a!==document.body&&el.contains(a)&&a.matches('input,textarea,select'))return;const h=LIVE[k](el);if(el._h!==h){el.innerHTML=h;el._h=h}});if(!canW)roMode();fillNames()}
 function fit(t){t.style.height='auto';t.style.height=t.scrollHeight+2+'px'}
 function pick(){const c=st.cat;let sel=st.sel[c]||null;if(sel&&!D[sel])sel=null;if(c==='ficha'&&!sel){const f=sorted('ficha')[0];sel=f?f.id:null}return sel}
-function key(){const s=pick();return st.cat+'|'+(s||'')+'|'+st.tab+'|'+mode}
+function key(){const s=pick(),d=s&&D[s];return st.cat+'|'+(s||'')+'|'+st.tab+'|'+mode+'|'+(d?(d._room||'')+(d._col||''):'')+'|'+(st.sugId||'')+'|'+(ON.room||'')+(ON.dm?'m':'')+(d&&d._room&&!ON.dm&&d._col!=='livroFichas'?'|'+(d.em||0):'')}
 function render(){if(!vis(st.cat))st.cat='capa';const c=st.cat;const sel=pick();
  cur=sel;rk=key();
  const [L,R]=c==='capa'?rCapa():c==='ficha'?rFicha(sel):c==='grim'?rGrim():c==='arsenal'?rArs():rGen(c,sel);
  const l=$('#L'),r=$('#R');l.innerHTML=L;r.innerHTML=R;l.scrollTop=0;r.scrollTop=0;
  $$('#book textarea').forEach(fit);$$('[data-live]').forEach(el=>el._h=el.innerHTML);
- $('#campName').textContent=meta.nome||'';
+ $('#campName').textContent=metaDoc().nome||'';
+ if(ON.room&&!ON.dm)$$('#book [data-id="_meta"]').forEach(x=>x.disabled=true);
  drawTabs();
  patchComputed()}
 function drawTabs(){const c=st.cat;$('#tabs').innerHTML=CATS.filter(x=>vis(x.k)).map(x=>`<button class="tab${x.k===c?' on':''}" style="background:${x.c}" data-act="go" data-v="${x.k}"${x.k===c?' aria-current="page"':''}>${x.n}</button>`).join('')}
@@ -897,7 +949,7 @@ function refresh(){if(key()!==rk){const a=document.activeElement;if(!(a&&$('#boo
  $$('#book [data-k]').forEach(el=>{if(el===a)return;const d=getDoc(el.dataset.id);if(!d)return;const v=d[el.dataset.k];
   if(el.type==='checkbox')el.checked=!!v;else{const s=String(v??(el.tagName==='SELECT'?el.value:''));if(el.value!==s){el.value=s;if(el.tagName==='TEXTAREA')fit(el)}}});
  $$('#book [data-act="skc"]').forEach(b=>{const d=D[cur];if(!d)return;const k=b.dataset.v;b.className='ck3'+(d['e_'+k]?' e':d['p_'+k]?' p':'')});
- $('#campName').textContent=meta.nome||'';patchComputed();liveUpd()}
+ $('#campName').textContent=metaDoc().nome||'';patchComputed();liveUpd()}
 function roMode(){$$('#book input:not(#q):not(#gq):not(#dmg),#book textarea,#book select').forEach(x=>x.disabled=true);$$('#book [data-act="new"],#book [data-act="newf"],#book [data-act="del"],#book [data-act="add"],#book .x').forEach(x=>x.classList.add('hide'))}
 
 /* ---------- eventos ---------- */
@@ -956,14 +1008,22 @@ function act(a,v,el){const id=cur;
  if(a==='mabrir')return entrarMesa(v);
  if(a==='convidar')return convidar();
  if(a==='paramesa')return paraMesa(v);
+ if(a==='secreta')return alternaSecreta(v);
+ if(a==='versug'){$('#sugb').innerHTML=sugHtml();$('#sugd').showModal();return}
+ if(a==='sugok'||a==='sugno')return sugAprova(v,a==='sugok');
+ if(a==='sugedit'){draftDe(v);st.sugId=v;render();return}
+ if(a==='sugcancel'){delete DR[v];st.sugId=null;render();return}
+ if(a==='sugenviar'){const d=D[v],dr=DR[v];if(!d||!dr)return;const pt={};['t','sub','x','st'].forEach(k=>{if((dr[k]||'')!==(d[k]||''))pt[k]=dr[k]||''});if(!Object.keys(pt).length)return toast('Nada mudou','—','Edite antes de enviar');enviaSug(v,pt,d.cat,d.t).then(ok=>{if(ok){delete DR[v];st.sugId=null;render();toast('Sugestão enviada',d.t||'','O Mestre decide')}});return}
+ if(a==='sugnova'){const d=D[v];if(!d)return;const pt={};['t','sub','x','st','img'].forEach(k=>{if(d[k])pt[k]=String(d[k])});enviaSug('',pt,d.cat,d.t).then(ok=>{if(ok){put(v,{sugEnviada:Date.now()});render();toast('Sugestão enviada',d.t||'','O Mestre decide')}});return}
  if(a==='go-grim'){st.alvo=cur;st.cat='grim';saveSt();render();window.scrollTo({top:0});return}
- if(a==='exp')return exportar();
+ if(a==='exp')return exportar(null,false);
+ if(a==='expall')return exportar(null,true);
  if(a==='expf')return D[v]&&exportar(v);
  if(a==='impf'){$('#ifile').click();return}
  if(a==='imp-junta')return importar('junta');
  if(a==='imp-sub'){if(el.dataset.ok)return importar('sub');el.dataset.ok=1;el.textContent='Apaga o que você tem. Confirmar?';return}
  if(a==='addsp'){const fid=($('#alvo')||{}).value;const f=D[fid];if(!f)return;const arr=Array.isArray(f.mag)?f.mag:[];if(arr.some(x=>x&&x.s===v))return toast('Já está na ficha',nPt(SPI[v].nome),f.t||'');put(fid,{mag:[...arr,{s:v}]});toast('Adicionada',nPt(SPI[v].nome),'na ficha de '+(f.t||'sem nome'));return}
- if(a==='new'){const nid=rid(),c=st.cat,n=byCat(c).length+1;const t=c==='diario'?`Sessão ${n}`:'';const doc={cat:c,t,cri:Date.now()};if(c==='missao')doc.st='ativa';D[nid]=doc;put(nid,doc);st.sel[c]=nid;saveSt();render();toR();const ti=$('#R [data-k="t"]');ti&&ti.focus();return}
+ if(a==='new'){const nid=rid(),c=st.cat,n=byCat(c).length+1;const t=c==='diario'?`Sessão ${n}`:'';const doc={cat:c,t,cri:Date.now()};if(c==='missao')doc.st='ativa';D[nid]=ON.room&&ON.dm?{...doc,_room:ON.room,_col:'livroPaginas'}:doc;put(nid,doc);st.sel[c]=nid;saveSt();render();toR();const ti=$('#R [data-k="t"]');ti&&ti.focus();return}
  if(a==='newf'){const nid=rid();const doc={cat:'ficha',t:'',nivel:1,for:10,des:10,con:10,int:10,sab:10,car:10,conj:'car',cri:Date.now(),inv:[],hab:[]};D[nid]=doc;put(nid,doc);st.sel.ficha=nid;saveSt();render();const ti=$('#L [data-k="t"]');ti&&ti.focus();return}
  if(a==='del'){if(el.dataset.ok){del(v)}else{el.dataset.ok=1;el.textContent='Toque de novo para apagar de vez';el.classList.remove('ghost');setTimeout(()=>{if(el.isConnected){delete el.dataset.ok;el.textContent=st.cat==='ficha'?'Apagar ficha':'Apagar página';el.classList.add('ghost')}},4000)}return}
  if(a==='img'){imgTarget=v;$('#file').value='';$('#file').click();return}

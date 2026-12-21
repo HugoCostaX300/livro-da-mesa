@@ -28,3 +28,10 @@ Magias do System Reference Document 5.2 © Wizards of the Coast, licença CC-BY-
 - SDK do Firebase empacotado em `docs/fb.js` (firebase 13.5.1, esbuild), carregado só quando alguém usa a mesa online.
 - Regras: bloco `livroFichas` no `firestore.rules` do Arcana.
 - O domínio `hugocostax300.github.io` precisa estar em Firebase > Authentication > Settings > Authorized domains para o login Google funcionar.
+
+### História da campanha na mesa
+- O Mestre escreve diário, missões, lugares etc. e todos veem na hora.
+- Jogador não edita direto: toca em **Sugerir mudança**, e o Mestre aprova ou recusa (aviso no topo).
+- O Mestre pode marcar uma página como **secreta**: só ele vê.
+- **Exportar história** não leva fichas. Ao importar, as fichas vêm desmarcadas para não criar cópias.
+- Precisa das regras do Arcana com `livroPaginas`, `dmLivroPaginas` e `livroSugestoes`.
