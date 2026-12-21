@@ -1,6 +1,6 @@
 // Service worker: guarda o livro, o grimório e as fontes para funcionar sem internet.
 // Ao mudar o app, troque a versão (livro-v1 para livro-v2) para os celulares baixarem a atualização.
-const CACHE = 'livro-v10';
+const CACHE = 'livro-v11';
 const ARQUIVOS = ['./', './index.html', './magias.json', './classes.json', './itens.json', './fb.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
@@ -23,7 +23,7 @@ self.addEventListener('fetch', (e) => {
   // Arquivos do próprio livro: rede primeiro (pega atualizações), cache se estiver offline.
   if (url.origin === self.location.origin) {
     e.respondWith(
-      fetch(req)
+      fetch(req, { cache: 'no-cache' })
         .then((res) => { const copia = res.clone(); caches.open(CACHE).then((c) => c.put(req, copia)); return res; })
         .catch(() => caches.match(req, { ignoreSearch: true }).then((r) => r || caches.match('./index.html')))
     );
