@@ -396,7 +396,7 @@ async function entrarMesa(code,silencioso){const fb=ON.fb;if(!fb||!ON.user)retur
   await fb.setDoc(fb.doc(ON.db,'rooms',code,'members',uid),{uid,roomId:code,name:ON.user.displayName||eu||'Jogador',role:dm?'dm':'player',roomName:info.name||'',joinedAt:fb.serverTimestamp(),lastSeen:Date.now()});
   if(ON.unsub)ON.unsub();ON.room=code;ON.info=info;ON.dm=dm;ON.erro='';try{localStorage.setItem('livro-mesa',code)}catch(e){}
   const col=fb.collection(ON.db,'rooms',code,'livroFichas');
-  ON.unsub=fb.onSnapshot(dm?col:fb.query(col,fb.where('ownerUid','==',uid)),{includeMetadataChanges:false},qs=>{
+  ON.unsub=fb.onSnapshot(dm?col:fb.query(col,fb.where('ownerUid','==',uid)),{includeMetadataChanges:true},qs=>{
    for(const ch of qs.docChanges()){const id=ch.doc.id;if(ch.type==='removed'){if(D[id]&&D[id]._room)delete D[id];continue}
     const data=migr({...ch.doc.data(),_room:code}),loc=D[id];if(loc&&loc._room&&pend[id])for(const k of pend[id])data[k]=loc[k];D[id]=data}
    sync('Mesa '+code+' · '+(qs.metadata.fromCache?'sem internet (salva quando voltar)':'online'));refresh()},errMesa);
