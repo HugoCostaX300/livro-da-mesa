@@ -550,6 +550,7 @@ function rFicha(id){
   return[L,`<div style="display:grid;place-items:center;height:100%;text-align:center"><div><h2>Nenhuma ficha</h2><p class="intro">Toque em “Nova ficha” para começar.</p><button class="btn solid" data-act="newf">+ Nova ficha</button></div></div>`]}
  const d=D[id],e=esc(id);
  const L=`<div data-live="mesa">${mesaHtml()}</div><div class="chips" data-live="chips">${chipsHtml()}</div>
+ ${ON.room&&!d._room?`<div class="box row" style="margin:0 0 12px;border-color:var(--red)"><span>Esta ficha está <b>só neste aparelho</b>: o Mestre não vê.</span><button class="btn solid s" data-act="paramesa" data-v="${e}">Pôr na mesa</button></div>`:d._room?`<p class="hint" style="margin:0 0 10px"><span class="on-b" style="font-style:normal">mesa</span> Sincronizada com ${ON.dm?"a mesa":"o Mestre"}${d.ownerNome?" · de "+esc(d.ownerNome):""}.</p>`:""}
  <div class="fhead"><div class="fig" data-live="img" data-id="${e}">${imgBox(id)}</div><div>
   ${inp(id,'t',d,'Nome do personagem','f h')}
   <div class="g3"><div class="fld">${lb('Classe','cls')}<select class="st" data-id="${e}" data-k="cls" aria-label="Classe"><option value="">Outra</option>${(CL||[]).filter(c=>c.hab.length||c.conj).map(c=>`<option value="${esc(c.id)}"${d.cls===c.id?' selected':''}>${esc(nPt(c.nome))}</option>`).join('')}</select>${clsOf(d)?'':inp(id,'classe',d,'Nome da classe','f')}</div>
